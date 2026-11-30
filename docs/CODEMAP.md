@@ -188,3 +188,14 @@ T38B nối từ pending/thông báo tiền lệch, chưa có nút hủy/tạo th
 - Migration000025 tạo plans/job_boosts và snapshot orders; CHECK ngày/priority/snapshot, FK job/company và order/company/job, unique order và partial unique pendingboost. No backfill legacy. Down từ chối có catalog/lịch sử; explicit legacy rollback tests gỡ025 trước các migration cha, không sửa migration cũ.
 - tests/Feature/JobBoostManagementTest.php: denial-first, catalog UI, scoped invoice/livewire, snapshots, paid atomic/replay, amount/ref/global bank uniqueness, restrictions/deletion, exact dates/expired/paused/duplicate, SQL constraints/used plan, true second-audit failure, migration roundtrip. BoostOrderConcurrencyTest + CLI-only testing/viz_ecom_test BoostOrderWorker: 3 case hai process thật, quan sát pg_stat_activity wait.
 - Không có employer tự mua, email, API thanh toán, hoàn tiền/hủy, hoặc thứ tự nổi bật T41. Pending boost thiếu đủ hạn ở confirm giữ nguyên; hủy/thay thế chờ T38B quyết phạm vi. T43 flags qua ApplicationRestriction; production PDF T23 giữ nguyên tắt.
+
+
+## T41 — thứ tự công khai có gói hiệu lực
+
+ListPublicJobs::paginate là điểm tính ranking chung cho /viec-lam và PublicCompanyController. selectSub JobBoost::effective() có correlated job_id/company_id, chỉ MAX(priority) thành active_boost_priority (cast int|null trên Job). ORDER BY active_boost_priority DESC NULLS LAST, jobs.published_at DESC, jobs.id DESC. Không JOIN nhân bản rows, không eager boosts/orders; count/phân trang giữ một dòng/tin. Bộ lọc/tìm kiếm và Job::publiclyVisible vẫn áp dụng trước ranking, dùng priority snapshot của boost, không join plan hiện tại.
+
+resources/views/public/jobs/featured-badge.blade.php dùng chung cho hai danh sách; nhãn lang/vi/public.php featured, CSS featured-tag. Không hiển thị invoice/bank/plan/order IDs. SecurityHeaders thêm jobs.index vào no-store, CSP không đổi. Lang boosts.help đổi sang mô tả boost đã tác động danh sách.
+
+Test PublicJobBoostOrderingTest: 28 case về MAX, ties/ngày/ID, nửa mở/tương lai/hết hạn/fallback, states/scope, paused/resume giữ thời gian, snapshot catalog, pending/cancelled, filter/search, 27 dòng/3 trang/cả hai list, tối đa5queries, projection và headers. JobBoostManagementTest tích hợp xác nhận T40→ranking mới. Không migration mới hoặc dependency.
+
+ShowPublicJob::similar giữ quy tắc T18 category/location; sitemap và trang chủ tĩnh không thay. T42 mới làm scheduler; ranking/nhãn đọc thời gian mỗi request, không phụ thuộc trạng thái đã được lịch đêm cập nhật. Offset pagination có thể dịch khi dữ liệu/hiệu lực đổi giữa hai lần tải; không cache snapshot boost đã quá hạn.

@@ -21,6 +21,7 @@
         <div class="list-heading"><h2 id="company-jobs">{{ __('public.list_heading') }}</h2><p>{{ __('public.list_total', ['count' => $jobs->total()]) }}</p></div>
         @if ($jobs->isEmpty())<p>{{ __('public.no_jobs_title') }}</p>@else
             <ol class="job-grid">@foreach ($jobs as $job)<li><article class="job-card">
+                @include('public.jobs.featured-badge')
                 <h3><a class="job-title-link" href="{{ route('jobs.show', ['slug' => $job->slug, 'id' => $job->id]) }}">{{ $job->title }}</a></h3>
                 <p class="job-salary">{{ \App\Support\JobPresentation::salary($job) }}</p>
                 <p>{{ $job->workplaceAddress() ?? $job->location->name.' — '.__('public.address_incomplete') }}</p>

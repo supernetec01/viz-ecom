@@ -98,4 +98,11 @@ Admin phải nhập catalog và ngân hàng thật, chưa có gói/thiếu ngân
 
 Đối chiếu tiền thủ công vẫn do người vận hành; test không chứng minh đã nhận chuyển khoản. Mã giao dịch unique dùng chung với T38. Nếu đơn còn pending nhưng tin hết đủ hạn lúc confirm, dừng và đối chiếu, không tự kéo hạn/cắt ngày hoặc hủy/thay; T38B sẽ quyết việc thay thế. Không hoàn tiền/email/API. Ngừng bán plan không xóa snapshot cũ.
 
-Sau T40 public list chưa đẩy tin/nhãn nổi bật: T41 mới nối effective MAXpriority. Khi tin paused, gói vẫn chạy, không bù ngày hoặc thay thứ tự khi tiếp tục. PDF production và các cấu hình demo trước đó giữ nguyên; không bật tự động từ T40.
+T40 tạo gói/đơn; T41 đã nối public list/nhãn Nổi bật bằng effective MAXpriority. Khi tin paused, gói vẫn chạy, không bù ngày hoặc thay thứ tự khi tiếp tục. PDF production và các cấu hình demo trước đó giữ nguyên; không bật tự động từ T40.
+
+
+## T41 — triển khai thứ tự nổi bật
+
+Không migration, thư viện hoặc cấu hình giá/ngân hàng mới. Cần schema T40 (000025); deploy code rồi config:clear và npm run build để có CSS nhãn. Không tạo boost/đơn/demo giá thật tự động khi triển khai.
+
+/viec-lam và trang công ty phải được phục vụ với Cache-Control no-store; không cấu hình CDN/reverse proxy bỏ qua header này hoặc cache nguyên trang giữ boost đã hết. Thứ tự và nhãn dựa vào JobBoost::effective tại request: [starts,ends), đơn paid, MAXpriority snapshot. Không cần scheduler để hạ tin hết gói. Paused/resume không bù ngày. Không sửa CSP, file viewer, xác thực hoặc quyền xem hồ sơ. Kiểm tra điện thoại thật và cấu hình máy chủ cuối cùng vẫn thuộc T48.

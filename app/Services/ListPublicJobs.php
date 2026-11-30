@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Job;
+use App\Models\JobBoost;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListPublicJobs
@@ -43,7 +44,12 @@ class ListPublicJobs
         return $query->select([
             'id', 'slug', 'title', 'company_id', 'category_id', 'location_id', 'ward_name', 'work_address',
             'salary_min', 'salary_max', 'negotiable', 'experience_years', 'vacancies', 'employment_type', 'published_at', 'expires_at',
-        ])->with(['company:id,name,type', 'category:id,name', 'location:id,name'])
-            ->orderByDesc('published_at')->orderByDesc('id')->paginate(self::PER_PAGE)->appends($filters);
+        ])->selectSub(JobBoost::query()->effective()
+            ->whereColumn('job_boosts.job_id', 'jobs.id')->whereColumn('job_boosts.company_id', 'jobs.company_id')
+            ->selectRaw('MAX(priority)'), 'active_boost_priority')
+            ->with(['company:id,name,type', 'category:id,name', 'location:id,name'])
+            // PostgreSQL sorts NULL first on DESC unless explicitly placed last.
+            ->orderByRaw('active_boost_priority DESC NULLS LAST')
+            ->orderByDesc('jobs.published_at')->orderByDesc('jobs.id')->paginate(self::PER_PAGE)->appends($filters);
     }
 }

@@ -28,6 +28,7 @@ use Illuminate\Validation\ValidationException;
  * @property CarbonImmutable|null $published_at
  * @property CarbonImmutable|null $expires_at
  * @property CarbonImmutable|null $content_scanned_at
+ * @property int|null $active_boost_priority
  * @property array $content_scan_reasons
  */
 #[Fillable(['company_id', 'category_id', 'location_id', 'ward_name', 'work_address', 'title', 'description', 'requirements', 'benefits', 'salary_min', 'salary_max', 'negotiable', 'experience_years', 'vacancies', 'employment_type', 'expires_at'])]
@@ -40,7 +41,7 @@ class Job extends Model
 
     protected function casts(): array
     {
-        return ['status' => JobStatus::class, 'employment_type' => EmploymentType::class, 'negotiable' => 'boolean', 'salary_min' => 'integer', 'salary_max' => 'integer', 'published_at' => 'immutable_datetime', 'expires_at' => 'immutable_datetime', 'content_scan_reasons' => 'array', 'content_scanned_at' => 'immutable_datetime'];
+        return ['active_boost_priority' => 'integer', 'status' => JobStatus::class, 'employment_type' => EmploymentType::class, 'negotiable' => 'boolean', 'salary_min' => 'integer', 'salary_max' => 'integer', 'published_at' => 'immutable_datetime', 'expires_at' => 'immutable_datetime', 'content_scan_reasons' => 'array', 'content_scanned_at' => 'immutable_datetime'];
     }
 
     protected static function booted(): void

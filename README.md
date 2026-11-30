@@ -287,11 +287,32 @@ Không bật lại revoked, không gia hạn khi không còn quyền chưa thu h
 
 ## T40 — quản lý gói và đơn đẩy tin
 
-Nhánh mới nhất `codex/t40-boost-plans` (draft, chưa merge main). Lấy đúng nhánh rồi chạy `php artisan migrate`, `php artisan config:clear`, `npm run build`. Migration mới000025, không migrate:fresh trên DB đang dùng và không thay tài khoản demo.
+Nhánh T40 `codex/t40-boost-plans` (draft, chưa merge main). Lấy đúng nhánh rồi chạy `php artisan migrate`, `php artisan config:clear`, `npm run build`. Migration mới000025, không migrate:fresh trên DB đang dùng và không thay tài khoản demo.
 
 1. Admin vào **Gói đẩy tin** `/app/goi-day-tin`: tạo gói, nhập tên/số ngày/priority/giá VND thật. Không có giá demo tự điền. Dùng “Đang bán” để ngừng bán; không xóa gói đã dùng.
 2. Admin hoặc staff phụ trách vào **Đẩy tin** `/app/day-tin`, chọn tin published/paused còn đủ hạn và gói để tạo đơn pending. Các yêu cầu trùng theo tin dùng lại đơn cũ. Staff được đề nghị gift/trial0đ với lý do, vẫn phải chờ admin duyệt.
 3. Admin vào **Đơn đẩy tin** `/app/don-day-tin`, mở đơn và đối chiếu số tiền thực nhận/mã giao dịch. Mã chuẩn hóa chống dùng trùng cả với đơn quyền hồ sơ. Gift/trial0đ có reason, không mã chuyển khoản. Paid và boost được tạo cùng audit, lỗi rollback, bấm lại không cấp thêm.
 4. Xem **Gói đẩy đã gán** `/app/goi-da-gan`: thời gian và priority đã chụp, không sửa trực tiếp. N ngày là N×24h từ xác nhận (UTC lưu/VN hiển thị), tin phải đủ hạn. Paused không bù ngày, duplicate không sao chép gói.
 
-Ngân hàng dùng ACCESS_BANK_NAME/ACCOUNT/HOLDER đã cấu hình T37; giá/ngày/priority từ catalog, không dùng ACCESS_PRICE_VND hoặc ACCESS_DURATION_DAYS của quyền hồ sơ. Thay gói sau này không đổi invoice/boost cũ. Một tin được nhiều boost chồng nhau, nhưng **thứ tự công khai/nhãn Nổi bật chưa thay đổi trong T40**, chờ T41 lấy mức ưu tiên cao nhất còn hiệu lực. Không tự hủy/thay đơn khi thiếu hạn, không hoàn tiền/email/API thanh toán. Xem [quyết định](docs/de-xuat-t40.md) và [báo cáo T40](docs/bao-cao-t40.md).
+Ngân hàng dùng ACCESS_BANK_NAME/ACCOUNT/HOLDER đã cấu hình T37; giá/ngày/priority từ catalog, không dùng ACCESS_PRICE_VND hoặc ACCESS_DURATION_DAYS của quyền hồ sơ. Thay gói sau này không đổi invoice/boost cũ. Một tin được nhiều boost chồng nhau, thứ tự công khai và nhãn Nổi bật đã được nối ở T41 theo mức ưu tiên cao nhất còn hiệu lực. Không tự hủy/thay đơn khi thiếu hạn, không hoàn tiền/email/API thanh toán. Xem [quyết định](docs/de-xuat-t40.md) và [báo cáo T40](docs/bao-cao-t40.md).
+
+
+## T41 — đẩy tin trên danh sách công khai
+
+Nhánh mới nhất `codex/t41-featured-job-ordering` (PR draft, chưa merge main). Không migration mới; sau khi lấy code chạy `php artisan config:clear` và `npm run build`. T40 cần đã migrate000025.
+
+Sau khi admin xác nhận đơn đẩy tin, mở `/viec-lam` hoặc trang công ty: tin có gói đang hiệu lực lên trước và có nhãn **Nổi bật**. Nhiều gói chồng lấy mức cao nhất, không cộng. Cùng mức ưu tiên sắp theo ngày đăng mới nhất, sau đó ID lớn hơn. Gói chưa bắt đầu/hết hạn hoặc đơn không paid không được ưu tiên. Hết gói cao vẫn dùng gói thấp còn hạn; hết mọi gói trở lại thứ tự thường ngay lần tải tiếp theo, không cần chạy lịch đêm.
+
+Paused không hiện trong danh sách, thời gian gói vẫn chạy. Resume trước hạn giữ ngày/gói/thứ tự, không bù thời gian; nếu gói đã hết thì không nổi bật. Bộ lọc/tìm kiếm và giới hạn công ty giữ nguyên. Danh sách dùng no-store; trang đang mở không tự đổi trước khi tải lại. Gợi ý tin tương tự vẫn giữ quy tắc T18. Xem [báo cáo T41](docs/bao-cao-t41.md).
+
+
+Khi chạy đủ kiểm tra Docker trên Windows, nếu Composer dừng vì giới hạn 300 giây, có thể tăng timeout cho phiên PowerShell chạy test:
+
+```powershell
+$env:COMPOSER_PROCESS_TIMEOUT = '900'
+$env:PDF_SANDBOX_TESTS = '1'
+$env:FILE_PROCESSING_TESTS = '1'
+php .tools/composer.phar test
+```
+
+Biến này chỉ tăng thời gian chờ của Composer cho lệnh kiểm tra; không đổi giới hạn thời gian chạy bộ kiểm tra file. Xem [tài liệu Composer](https://getcomposer.org/doc/03-cli.md#composer-process-timeout).
