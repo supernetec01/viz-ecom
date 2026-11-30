@@ -1,5 +1,19 @@
 # Checklist chuyển từ demo sang triển khai thực tế
 
+## T42 — điều kiện bật lịch và xóa dữ liệu
+
+T42 đã có lịch 02:00 Asia/Ho_Chi_Minh và migration mới000026. Deploy migration trước chạy worker/lịch, config:clear, queue:restart; không migrate:fresh DB hiện có. Cài cron schedule:run mỗi phút, worker database queue application-mail và cache database chung có lock; kiểm timezone hệ thống/DB UTC và hiển thị VN. Xem [hướng dẫn T42](van-hanh-t42.md).
+
+- [ ] Chủ hệ thống xem dry-run maintenance:run, applications:purge-expired và logs:purge-expired trên production; số lượng hợp lý, không PII trong output/log.
+- [ ] Giữ MAINTENANCE_PRODUCTION_DELETE_ENABLED=false, RETENTION_SCHEDULED=false, AUDIT_RETENTION_SCHEDULED=false tới khi chủ hệ thống báo duyệt. Không suy ra duyệt production từ kết quả test CI/local.
+- [ ] Lần xóa thật đầu cap 50 hồ sơ, kiểm kết quả rồi mới nâng giới hạn. Đơn/quyền đã mua và lịch sử phải giữ; không tự hoàn tiền.
+- [ ] Kiểm chứng quyền filesystem, kho ngoài public, đường dẫn chuẩn hóa/symlink và flock thực tế giữa web/worker/cleanup. Trên nhiều máy phải kiểm cơ chế khóa/kho chung, không mặc định flock local đủ bảo vệ.
+- [ ] Thử file đang stream, worker chết sau claim, lỗi unlink/DB/audit: hồ sơ vẫn khóa, retry có giới hạn, không đếm trùng thống kê. Admin theo dõi danh sách xóa cần xử lý; không tự reset journal khi chưa rõ nguyên nhân.
+- [ ] SMTP thật/worker chạy thường trực; xác nhận mail nhắc tail và thông báo trong hệ thống. MAIL_MAILER=log không chứng minh đã gửi. Theo dõi grant_reminders trạng thái sending/uncertain/failed; không gửi lại mù sau lỗi SMTP.
+- [ ] Audit/cảnh báo hết 12 tháng (AUDIT_RETENTION_MONTHS) mới xóa qua RecordAudit console; không có web sửa/xóa. Theo dõi maintenance_runs kết quả từng tác vụ, mã lỗi và tồn đọng.
+
+Các ô trên chưa được xác nhận trên production. T42 không cài cron hệ điều hành hoặc bật cờ xóa. PDF production vẫn tắt theo giới hạn T23; không mở theo việc có scheduler. Chưa tự dọn maintenance_runs/grant_reminders vì chưa duyệt thời hạn. T43 gỡ/khóa vi phạm và T46 xóa pháp lý là phạm vi riêng.
+
 Cập nhật ngày 25/11/2026, đối chiếu mã đến T25, địa chỉ làm việc và bản sửa CSP T11. Tài liệu này ghi các chỗ phải thay cấu hình, kiểm tra vận hành hoặc hoàn thành chức năng trước khi mở cho người dùng thật. **Các ô chưa đánh dấu là chưa có bằng chứng kiểm tra production**, kể cả khi test tự động đang xanh.
 
 ## Những phần đang dùng cấu hình demo/local

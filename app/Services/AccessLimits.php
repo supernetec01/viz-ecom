@@ -48,7 +48,9 @@ class AccessLimits
                 foreach (User::query()->where('role', Role::Admin->value)->where('status', UserStatus::Active->value)->get(['id']) as $admin) {
                     $notification = Notification::make()->warning()->title(__('security.alert_title'))->body(__('security.alert_body'))
                         ->actions([Action::make('review')->label(__('security.alert_open'))->url(url('/app/canh-bao-truy-cap'))]);
-                    $admin->notifyNow($notification->toDatabase());
+                    $message = $notification->toDatabase();
+                    $message->data['retention_group'] = 'access_alert';
+                    $admin->notifyNow($message);
                 }
             }
             app(RecordAudit::class)->blocked($actor, $applicationId, $companyId, $bucket, $limit, $request);

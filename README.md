@@ -1,5 +1,13 @@
 # Viz Ecom
 
+## T42 — chạy bảo trì và xem dry-run
+
+Nhánh `codex/t42-nightly-maintenance` (PR draft, chưa merge main). Chạy `php artisan migrate` để thêm migration000026 rồi `php artisan config:clear`. Không migrate:fresh DB đang dùng. Xem thử bằng `php artisan maintenance:run`, `php artisan applications:purge-expired --limit=50` và `php artisan logs:purge-expired --limit=50`: mặc định chỉ thống kê, không xóa/gửi mail.
+
+Lịch 02:00 giờ Việt Nam đổi tin published/paused quá hạn sang expired, ghi mốc quyền hết hạn, nhắc quyền cuối trước 3 ngày, dọn phiên/rate-limit đã hết. Chạy scheduler và queue application-mail theo [hướng dẫn T42](docs/van-hanh-t42.md). Email log vẫn chỉ demo. Hạn lưu hồ sơ 6 tháng lịch chặn ngay ở policy, kể cả khi quyền mua còn hạn; xóa file/thống kê có journal và chống lặp. Nhật ký/cảnh báo giữ 12 tháng cấu hình được.
+
+Xóa production mặc định tắt. Chủ hệ thống phải xem dry-run đầu tiên rồi báo duyệt trước bật MAINTENANCE_PRODUCTION_DELETE_ENABLED và các cờ lịch tương ứng; lần xóa thật đầu tối đa 50 hồ sơ. T42 không bật cờ hoặc xóa dữ liệu demo hiện có. Xem [vận hành, giới hạn và lỗi cần xem tay](docs/van-hanh-t42.md).
+
 Website tuyển dụng theo thiết kế trong [docs/thiet-ke.md](docs/thiet-ke.md). Các task được triển khai tuần tự trên từng nhánh và PR. Trang chủ tiếng Việt tại `/` có đầu trang, chân trang và bố cục ưu tiên điện thoại (T14). Danh sách tại `/viec-lam` chỉ hiển thị tin published còn hạn, 12 tin/trang, thứ tự ngày đăng mới trước rồi ID giảm dần (T15). Từ T03, đăng nhập bằng phiên Laravel Fortify tại `/login`; `/app/login` chuyển về đó. Filament phục vụ giao diện quản trị tại `/app`.
 
 **Trước khi chạy thực tế:** xem [checklist chuyển từ demo sang production](docs/trien-khai-thuc-te.md). Email local hiện chỉ ghi log; tài khoản mẫu, URL localhost và các chức năng chưa triển khai không được coi là đã sẵn sàng chạy thật. Mỗi task có phần giả lập hoặc cấu hình chỉ dùng local cần cập nhật checklist này, kèm cách kiểm tra trên môi trường thật.

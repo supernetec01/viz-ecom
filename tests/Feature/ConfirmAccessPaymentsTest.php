@@ -346,6 +346,8 @@ it('never accepts a stale former admin actor or missing and overflowing order id
 it('keeps duration columns empty for old orders through the new migration round trip', function () {
     $f = t38Pending(legacy: true);
     $migration = require database_path('migrations/2026_11_28_000023_add_payment_confirmation_integrity.php');
+    $maintenance = require database_path('migrations/2026_11_30_000026_add_nightly_maintenance.php');
+    $maintenance->down();
     $boostSchema = require database_path('migrations/2026_11_28_000025_create_plans_and_job_boosts.php');
     $boostSchema->down();
     $lifecycle = require database_path('migrations/2026_11_28_000024_add_grant_lifecycle_history.php');
@@ -355,6 +357,7 @@ it('keeps duration columns empty for old orders through the new migration round 
     $migration->up();
     $lifecycle->up();
     $boostSchema->up();
+    $maintenance->up();
     expect($f['order']->fresh()->duration_days)->toBeNull();
     expect($f['order']->fresh()->duration_max_days)->toBeNull();
     expect($f['order']->fresh()->status)->toBe('pending');

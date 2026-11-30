@@ -1,5 +1,11 @@
 # Thiết kế hệ thống website tuyển dụng
 
+### Quyết định T42 được duyệt ngày 30/11/2026
+
+Hạn lưu 6 tháng lịch giờ Việt Nam từ submitted_at, giữ giờ/clamp ngày cuối; chặn ngay mọi vai trò trước phân quyền. Khóa hồ sơ/journal, lease và kiểm đường dẫn, xóa file trước rồi thống kê+xóa rows+audit cùng transaction; gồm soft-deleted và file mất sẵn. Thống kê tháng/công ty/tin/trạng thái/nguồn đóng direct,zalo,facebook,other, không danh tính/ULID/nguồn tự nhập. Retry tối đa3, cảnh báo admin, không báo xong nếu còn dữ liệu/file. Default dry-run, --force, batch/time budget; production tắt tới chủ hệ thống xem dry-run và báo duyệt, batch thật đầu <=50. Không đổi đơn/grant/hoàn tiền.
+
+02:00 VN chống chồng; quyền hết hạn giữ lịch sử và mốc expiry_noted_at, không revoked. Nhắc một lần cho tail còn <=3ngày, có quyền nối tiếp không nhắc trước, catch-up/shortgrant; employer active đúng công ty được kiểm lại khi worker chạy, nội dung không có ứng viên, receipt chống trùng, lỗi mail độc lập. Audit/cảnh báo giữ12tháng cấu hình được rồi xóa qua console dry-run/force; không web CRUD. Dọn session/rate-limit đã hết và nối T26 theo cờ. Từng tác vụ độc lập, ghi kết quả riêng. Chi tiết triển khai/giới hạn vận hành: docs/van-hanh-t42.md.
+
 Bản chuyển từ tài liệu Word, cập nhật theo các quyết định người dùng chốt ngày 20/11/2026. Mục 11 có ưu tiên khi các phần đề xuất trước đó khác với quyết định đã chốt.
 
 Tài liệu thiết kế kỹ thuật, phiên bản 1, ngày 20/11/2026

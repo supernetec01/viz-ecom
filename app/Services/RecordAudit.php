@@ -8,6 +8,8 @@ use App\Models\AccessGrant;
 use App\Models\JobBoost;
 use App\Models\Order;
 use App\Models\User;
+use App\Support\MaintenanceDeletion;
+use App\Support\MaintenanceWindow;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -146,6 +148,24 @@ class RecordAudit
         }
         $this->appendPaymentOnce($actor, 'access_grant.revoked', 'access_grant', (string) $grant->id, $grant->company_id, $request,
             ['grant_id' => $grant->id, 'job_id' => $grant->job_id, 'order_id' => $grant->order_id, 'reason' => $reason], $operation.':'.$grant->id);
+    }
+
+    public function retentionDeleted(string $id, int $companyId): void
+    {
+        abort_unless(app()->runningInConsole() && Str::isUlid($id), 403);
+        DB::table('audit_logs')->insert(['actor_id' => null, 'actor_role' => 'system', 'action' => 'application.retention_deleted',
+            'subject_type' => 'application', 'subject_id' => $id, 'company_id' => $companyId,
+            'metadata' => json_encode(['application_id' => $id, 'deleted_at' => now('UTC')->toIso8601String()], JSON_THROW_ON_ERROR), 'created_at' => now('UTC')]);
+    }
+
+    /** Sole exception to append-only: console maintenance after the approved retention period. */
+    public function purgeExpired(bool $force, int $limit): int
+    {
+        $limit = app(MaintenanceDeletion::class)->limit($limit, $force);
+        $query = app(MaintenanceWindow::class)->expired(DB::table('audit_logs'));
+        $ids = (clone $query)->orderBy('created_at')->orderBy('id')->limit($limit)->pluck('id')->all();
+
+        return $force ? $query->whereIn('id', $ids)->delete() : count($ids);
     }
 
     private function requirePaymentAdmin(User $actor, string $operation): void

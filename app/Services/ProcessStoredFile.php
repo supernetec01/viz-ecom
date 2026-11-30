@@ -7,6 +7,7 @@ use App\Contracts\VirusScanner;
 use App\Exceptions\FileProcessingFailed;
 use App\Exceptions\PdfInspectionFailed;
 use App\Models\CandidateFile;
+use App\Policies\ApplicationPolicy;
 use App\Support\CandidateFilePaths;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
@@ -23,7 +24,7 @@ class ProcessStoredFile
     public function process(int $id, int $version): ?int
     {
         $file = CandidateFile::find($id);
-        if (! $file || $file->processing_version !== $version || $file->scan_status === 'infected'
+        if (! $file || app(ApplicationPolicy::class)->fileInRetention($id) || $file->processing_version !== $version || $file->scan_status === 'infected'
             || ($file->review_required && ($file->scan_status === 'error' || $file->preview_status === 'failed'))
             || ($file->scan_status === 'clean' && $file->preview_status === 'ready')) {
             return null;
@@ -39,6 +40,9 @@ class ProcessStoredFile
         $temporary = null;
         try {
             $leases[] = CandidateFileLease::acquire('candidate:'.$file->path);
+            if (! CandidateFile::query()->whereKey($id)->exists() || app(ApplicationPolicy::class)->fileInRetention($id)) {
+                return null;
+            }
             $path = CandidateFilePaths::original($file);
             $hash = hash_file('sha256', $path);
             if (! is_string($hash)) {

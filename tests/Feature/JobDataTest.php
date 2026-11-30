@@ -180,6 +180,8 @@ it('enforces unique slugs foreign keys valid states and dates in PostgreSQL', fu
 
 it('preserves queue rows through migration up and down and keeps database queue usable', function () {
     // Roll back the later child table first, matching the real migrator's reverse order.
+    $maintenance = require database_path('migrations/2026_11_30_000026_add_nightly_maintenance.php');
+    $maintenance->down();
     $boostSchema = require database_path('migrations/2026_11_28_000025_create_plans_and_job_boosts.php');
     $boostSchema->down();
     $lifecycle = require database_path('migrations/2026_11_28_000024_add_grant_lifecycle_history.php');
@@ -221,4 +223,5 @@ it('preserves queue rows through migration up and down and keeps database queue 
     $confirmation->up();
     $lifecycle->up();
     $boostSchema->up();
+    $maintenance->up();
 });
