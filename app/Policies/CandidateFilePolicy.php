@@ -25,7 +25,7 @@ class CandidateFilePolicy
     {
         $current = $file->fresh();
 
-        return $this->viewAny($user) && $current !== null && $current->scan_status !== 'infected'
+        return $this->viewAny($user) && $current !== null && ! app(ApplicationPolicy::class)->fileInRetention($file->id) && $current->scan_status !== 'infected'
             && $current->review_required && ($current->scan_status === 'error' || ($current->scan_status === 'clean' && $current->preview_status === 'failed'));
     }
 

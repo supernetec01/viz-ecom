@@ -10,6 +10,7 @@ use App\Models\CandidateFile;
 use App\Models\Job;
 use App\Models\User;
 use App\Support\ApplicationRestriction;
+use App\Support\ApplicationRetention;
 use App\Support\FileReadiness;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -190,7 +191,7 @@ class ApplicationPolicy
     /** @return Builder<Application> */
     private function scopedApplications(User $current): Builder
     {
-        $query = Application::query()->whereHas('company');
+        $query = app(ApplicationRetention::class)->retained(Application::query())->whereHas('company');
 
         return match ($current->role) {
             Role::Admin => $query,
@@ -203,9 +204,50 @@ class ApplicationPolicy
     {
         Gate::forUser($actor)->authorize('viewAny', CandidateFile::class);
 
-        return DB::table('applications')->whereNull('deleted_at')
+        return app(ApplicationRetention::class)->retained(Application::query())->whereNull('deleted_at')
             ->whereExists(fn ($query) => $query->selectRaw('1')->from('companies')->whereColumn('companies.id', 'applications.company_id')->whereNull('companies.deleted_at'))
             ->where(fn ($query) => $query->where('cv_file_id', $fileId)->orWhere('portfolio_file_id', $fileId))->pluck('id')->all();
+    }
+
+    /**
+     * Server maintenance only: no identity columns are selected.
+     *
+     * @return Builder<Application>
+     */
+    public function retentionDue(): Builder
+    {
+        abort_unless(app()->runningInConsole(), 403);
+
+        return app(ApplicationRetention::class)->due(Application::withTrashed())->select(['id', 'company_id', 'job_id', 'submitted_at', 'source', 'status', 'cv_file_id', 'portfolio_file_id', 'retention_pending_at']);
+    }
+
+    public function markRetentionPending(string $id): void
+    {
+        $this->retentionDue()->whereKey($id)->update(['retention_pending_at' => now('UTC')]);
+    }
+
+    public function deleteRetainedRecord(string $id): void
+    {
+        abort_unless($this->retentionDue()->whereKey($id)->whereNotNull('retention_pending_at')->exists(), 403);
+        Application::withTrashed()->whereKey($id)->forceDelete();
+    }
+
+    public function sharedFile(int $fileId, string $except): bool
+    {
+        abort_unless(app()->runningInConsole(), 403);
+
+        return Application::withTrashed()->whereKeyNot($except)->where(fn (Builder $q) => $q->where('cv_file_id', $fileId)->orWhere('portfolio_file_id', $fileId))->exists();
+    }
+
+    /**
+     * Database state can change while waiting for a file lease.
+     *
+     * @phpstan-impure
+     */
+    public function fileInRetention(int $fileId): bool
+    {
+        return Application::withTrashed()->where(fn (Builder $q) => $q->where('cv_file_id', $fileId)->orWhere('portfolio_file_id', $fileId))
+            ->where(fn (Builder $q) => $q->whereNotNull('retention_pending_at')->orWhereRaw('('.ApplicationRetention::DEADLINE_SQL.') <= ?', [now('UTC')->format('Y-m-d H:i:s.uP')]))->exists();
     }
 
     /** System maintenance only; returns metadata IDs, never candidate identity data. */

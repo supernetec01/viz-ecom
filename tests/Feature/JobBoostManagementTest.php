@@ -351,9 +351,12 @@ it('promotes a paid boost in the public list and keeps financial pages no store 
 it('preserves old jobs through the new migration round trip and refuses dropping plan history', function () {
     $staff = jobManager(Role::Staff);
     $job = publishManagedJob(managedJob($staff));
+    $maintenance = require database_path('migrations/2026_11_30_000026_add_nightly_maintenance.php');
+    $maintenance->down();
     $migration = require database_path('migrations/2026_11_28_000025_create_plans_and_job_boosts.php');
     $migration->down();
     $migration->up();
+    $maintenance->up();
     expect($job->fresh()->company_id)->toBe($job->company_id);
     Plan::create(['name' => 'Gói 3 ngày', 'duration_days' => 3, 'priority' => 1, 'price' => 100000]);
     expect(fn () => $migration->down())->toThrow(RuntimeException::class);

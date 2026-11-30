@@ -1,5 +1,13 @@
 # CODEMAP — điểm tích hợp nghiệp vụ
 
+## T42 — lịch đêm và hạn lưu
+
+ApplicationRetention::deadline/DEADLINE_SQL là nguồn duy nhất cho hạn 6 tháng lịch VN; ApplicationPolicy áp dụng trước phân quyền, kể cả admin/grant còn hạn. Bảo trì qua retentionDue (withTrashed, chỉ cột kỹ thuật), markRetentionPending/deleteRetainedRecord/sharedFile. ProcessStoredFile kiểm trước/sau lấy lease, CandidateFilePolicy chặn retry tới hạn.
+
+PurgeExpiredApplications: journal → khóa candidate:path → RetentionFiles xác minh kho/phạm vi, không symlink → unlink → thống kê + RecordAudit::retentionDeleted + xóa rows cùng transaction. Missing file thành công, lỗi sau unlink chạy lại không đếm trùng. RetentionDeletionResource admin-only, không PII/file. RecordAudit::purgeExpired là ngoại lệ console duy nhất cho audit quá hạn; PurgeExpiredLogs dọn alert tương ứng. MaintenanceWindow dùng cộng tháng, không trừ tháng từ now.
+
+GrantReminders/SendGrantReminder/DeliverGrantReminder kiểm lại người nhận/tail và receipt trước SMTP; unique chống trùng, uncertain không replay. MarkExpiredGrants chỉ expiry_noted_at; CleanExpiredSessions giữ cửa sổ/cooldown hoạt động. NightlyMaintenance tách lỗi/kết quả từng tác vụ, default dry-run; routes/console.php 02:00 VN có khóa chung. Cổng production/lịch xóa off, cap 50, chủ hệ thống duyệt dry-run trước bật. T26 cleanup giữ cờ/chốt hiện có; T28 counter nối phục hồi email. Xem docs/van-hanh-t42.md; không tạo chức năng ứng viên tự xóa. T46 cần duyệt phạm vi riêng.
+
 ## Audit và hạn mức T35
 
 - RecordAudit là writer duy nhất audit_logs (append-only app). RecordSuccessfulLogin nhậnLogin web mộtlần từAppServiceProvider, auth.login + last_login_at cùngtransaction, lỗi thìlogoutCurrentDevice/503; khôngmetadataemail/credentials. FileProcessingRetryRequested nối auditfile.processing_retry trongtransactionT27.
