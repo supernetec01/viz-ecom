@@ -633,7 +633,7 @@ Cổng kiểm 4: dùng hai tài khoản công ty khác nhau, thử mọi cách �
 | T38 ⚠ | Admin xác nhận thanh toán: cập nhật đơn thành paid và tạo access_grants trong cùng một giao dịch | Test: bấm xác nhận hai lần chỉ tạo một quyền. Lỗi giữa chừng thì đơn vẫn pending. Chỉ admin xác nhận được. Ghi nhật ký người xác nhận |
 | T39 ⚠ | Admin gia hạn bằng đơn mới/quyền mới và thu hồi toàn bộ quyền hiện tại/tương lai theo tin | Quyết định 28/11: starts=max(now, ends cuối chưa revoked), nửa mở [starts,ends), lưu previous_grant_id. Xem danh sách trước thu hồi, lý do bắt buộc, audit từng quyền, không sửa đơn paid/không hoàn tiền. Chi tiết ở docs/de-xuat-t39.md; không employer self-renewal hoặc thu hồi cả công ty |
 | T40 | Migration/Filament plans, job_boosts và đơn đẩy tin thủ công theo quyết định28/11 | Admin/staff phụ trách tạo pending, admin xác nhận paid+boost+audit atomic. Snapshot plan/giá/ngày/priority; starts servernow, N×24h, không vượt hạn tin, paused chạy. Admin quản lý plan, nhiều boost chồng cho T41 MAXpriority; unique pending và order/boost, test403/ngày/rollback/concurrency. Chi tiết docs/de-xuat-t40.md |
-| T41 | Thứ tự hiển thị có gói đẩy: tin có gói đang hiệu lực lên trước (mức cao hơn trước), rồi đến ngày đăng, rồi id. Nhãn "Nổi bật" | Test: gói hết hạn thì tin về đúng thứ tự thường, không phụ thuộc lịch chạy. Đúng thứ tự khi có nhiều gói cùng lúc. Phân trang vẫn ổn định |
+| T41 | Thứ tự có gói hiệu lực và nhãn Nổi bật trên danh sách việc làm/trang công ty | MAX priority snapshot qua JobBoost::effective, priority DESC NULLS LAST rồi ngày đăng/ID giảm dần. Test nửa mở, hết hạn/fallback, gói chồng không nhân dòng, 27 tin/3 trang/cả hai list, scope/filter/search/paused/resume. Xem docs/bao-cao-t41.md |
 | T42 | Lịch chạy hằng đêm: chuyển tin hết hạn, nhắc gia hạn trước 3 ngày, đánh dấu quyền hết hạn, dọn file tạm, xóa hồ sơ quá thời gian lưu trữ | Test với Carbon::setTestNow ở ngày giờ biên. Chạy hai lần liên tiếp không gây thay đổi thừa. Lệnh xóa hồ sơ xóa cả file đi kèm |
 
 Cổng kiểm 5: chạy trọn vòng: công ty yêu cầu, admin xác nhận, công ty xem được hồ sơ, admin thu hồi, công ty bị chặn. Mua gói đẩy, tin lên đầu, hết hạn, tin về chỗ cũ.
@@ -718,3 +718,10 @@ Thu hồi theo company/job: toàn bộ active có ends_at > now, gồm quyền t
 ### Quyết định T40 ngày 28/11/2026
 
 Đã duyệt cả ba điểm: luồng pending do admin/staff phụ trách tạo, chỉ admin đối chiếu paid+job_boost cùng giao dịch/audit/idempotent; 0đ gift/trial có lý do. Chỉ tin published/paused còn đủ hạn, starts server khi xác nhận, ends=N×24h sau starts, UTC/VN, nửa mở, không bù ngày paused và không tự kéo hạn tin. Quản lý plan chỉ admin; staff xem/chọn. Snapshot giá/tên/số ngày/priority vào order, sửa/ngừng bán plan không ảnh hưởng đơn/boost cũ. Nhiều boost chồng nhau được phép, T41 lấy MAXpriority còn hiệu lực. Một pending boost/tin, mỗi đơn tối đa một boost. Không xóa gói đã dùng. Xem docs/de-xuat-t40.md và docs/bao-cao-t40.md.
+
+
+### T41 — triển khai ngày 30/11/2026
+
+Danh sách /viec-lam và tin trên trang công ty lấy mức ưu tiên cao nhất trong các JobBoost::effective ([starts,ends), đơn paid cùng company/job). Không cộng gói hoặc đổi snapshot theo catalog. Priority giảm dần, không có gói xếp sau, rồi published_at/ID giảm dần; nhãn Nổi bật chỉ hiện khi có boost còn hiệu lực. Hết gói tự hạ ở request mới, không đợi lịch đêm. Paused vẫn chạy, resume không bù ngày. Tìm kiếm/bộ lọc/phạm vi công ty giữ nguyên.
+
+Không đổi cách chọn tin tương tự T18, trang chủ tĩnh hoặc sitemap. Phân trang offset deterministic khi dữ liệu/hiệu lực không đổi; có thể dịch khi dữ liệu hoặc hiệu lực thay đổi giữa hai lần tải. Không cache snapshot quá hạn, không tự cập nhật trang đang mở. Không migration hoặc thư viện mới. Lịch đêm/xóa dữ liệu T42 chưa làm.

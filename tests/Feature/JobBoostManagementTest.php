@@ -333,7 +333,7 @@ it('scopes all three Filament lists to the assigned company and exposes no candi
     }
 });
 
-it('does not change public ordering before T41 and keeps financial pages no store and noindex', function () {
+it('promotes a paid boost in the public list and keeps financial pages no store and noindex', function () {
     $f = boostFixture();
     $old = $f['job'];
     $this->travel(1)->minutes();
@@ -341,7 +341,7 @@ it('does not change public ordering before T41 and keeps financial pages no stor
     boostConfirm($f, boostPending($f));
     $html = $this->get('/viec-lam')->assertOk()->getContent();
     // Both fixture titles are identical, so compare their public links.
-    expect(strpos($html, '-'.$newer->id.'"'))->toBeLessThan(strpos($html, '-'.$old->id.'"'));
+    expect(strpos($html, '-'.$old->id.'"'))->toBeLessThan(strpos($html, '-'.$newer->id.'"'));
     $response = $this->actingAs($f['admin'])->get('/app/don-day-tin/'.Order::sole()->id)->assertOk();
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
     expect($response->headers->get('X-Robots-Tag'))->toContain('noindex');

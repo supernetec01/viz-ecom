@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'featured' => 'Nổi bật',
     'share_job' => 'Chia sẻ tin tuyển dụng', 'copy_link' => 'Sao chép liên kết', 'link_copied' => 'Đã sao chép liên kết.',
     'copy_link_manually' => 'Chưa sao chép được. Bạn hãy chọn và sao chép liên kết trong ô trên.',
     'share_help' => 'Sao chép liên kết rồi dán vào Zalo hoặc nơi bạn muốn chia sẻ.',
