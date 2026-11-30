@@ -299,3 +299,34 @@ it('recovers pending T28 counters without letting delivered or deleted jobs bloc
     Queue::assertPushed(QueueApplicationSummaries::class, fn ($job) => $job->jobId === $pending['job']->id);
     Queue::assertPushed(QueueApplicationSummaries::class, 1);
 });
+
+it('never reopens a completed or ambiguous reminder after a transient receipt read failure', function (string $status) {
+    grantReminderFixture();
+    app(GrantReminders::class)->run(true, 50);
+    $id = DB::table('grant_reminders')->value('id');
+    DB::table('grant_reminders')->where('id', $id)->update(['email_status' => $status, 'attempts' => 1]);
+    $failedOnce = false;
+    DB::listen(function ($event) use (&$failedOnce): void {
+        if (! $failedOnce && str_contains($event->sql, 'from "grant_reminders"')) {
+            $failedOnce = true;
+            throw new RuntimeException('PRIVATE_TRANSIENT_DATABASE_ERROR');
+        }
+    });
+    app(DeliverGrantReminder::class)->send($id);
+    expect($failedOnce)->toBeTrue();
+    expect(DB::table('grant_reminders')->value('email_status'))->toBe($status);
+    expect(DB::table('grant_reminders')->value('attempts'))->toBe(1);
+    Mail::assertNothingSent();
+})->with(['sent', 'sending', 'uncertain', 'cancelled', 'failed']);
+
+it('rejects a reminder whose stored grant does not belong to the stored company and job', function () {
+    $f = grantReminderFixture();
+    $foreign = grantReminderFixture();
+    app(GrantReminders::class)->run(true, 50);
+    $id = DB::table('grant_reminders')->where('user_id', $f['employer']->id)->value('id');
+    DB::table('grant_reminders')->where('id', $id)->update(['grant_id' => $foreign['grant']->id]);
+    app(DeliverGrantReminder::class)->send($id);
+    Mail::assertNothingSent();
+    expect(DB::table('notifications')->count())->toBe(0);
+    expect(DB::table('grant_reminders')->where('id', $id)->value('email_status'))->toBe('cancelled');
+});

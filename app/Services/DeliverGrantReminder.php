@@ -34,7 +34,8 @@ class DeliverGrantReminder
                 }
                 // Same job lock as grant confirmation/revocation; re-evaluate the tail now.
                 $job = Job::query()->where('company_id', $receipt->company_id)->whereKey($receipt->job_id)->sharedLock()->first();
-                $grant = app(GrantReminders::class)->due()->whereKey($receipt->grant_id)->first();
+                $grant = app(GrantReminders::class)->due()->whereKey($receipt->grant_id)
+                    ->where('access_grants.company_id', $receipt->company_id)->where('access_grants.job_id', $receipt->job_id)->first();
                 $company = Company::find($receipt->company_id);
                 $recipient = $company?->employers()->whereKey($receipt->user_id)->where('role', Role::Employer->value)->where('status', UserStatus::Active->value)->first();
                 if (! $job || ! $grant || ! $company || ! $recipient) {
@@ -73,7 +74,7 @@ class DeliverGrantReminder
                     }
                     if ($transportStarted) {
                         DB::table('grant_reminders')->where('id', $id)->update(['email_status' => 'uncertain', 'error_code' => $code, 'updated_at' => now()]);
-                    } else {
+                    } elseif ($row->email_status === 'pending') {
                         $attempt = $row->attempts + 1;
                         DB::table('grant_reminders')->where('id', $id)->update(['attempts' => $attempt, 'email_status' => $attempt >= 3 ? 'failed' : 'pending',
                             'next_attempt_at' => now()->addSeconds($attempt === 1 ? 60 : 300), 'error_code' => $code, 'updated_at' => now()]);
