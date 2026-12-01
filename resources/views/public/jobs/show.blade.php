@@ -6,6 +6,7 @@
             <h1>{{ $job->title }}</h1>
             <p class="detail-company">@include('public.jobs.company-name', ['company' => $job->company])</p>
             <p class="detail-address"><strong>{{ __('public.address') }}:</strong> {{ $job->workplaceAddress() ?? $job->location->name.' — '.__('public.address_incomplete') }}</p>
+            <p><a href="{{ route('reports.create', $job->id) }}">{{ __('reports.title') }}</a></p>
             @if ($accepting)
                 <section class="job-share" aria-label="{{ __('public.share_job') }}" data-job-share>
                     <label for="share-url">{{ __('public.share_job') }}</label>

@@ -32,7 +32,11 @@ class SecurityHeaders
             }
             $viewer = $request->attributes->get('private-viewer') === true;
             $scripts = "'self' 'nonce-{$nonce}'".($panel && ! $viewer ? " 'unsafe-eval'" : '');
-            $turnstile = $request->attributes->get('application-form') === true;
+            $turnstile = $request->attributes->get('application-form') === true || $request->attributes->get('report-form') === true;
+            if ($request->routeIs('reports.*')) {
+                $response->headers->set('Cache-Control', 'no-store, private');
+                $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+            }
             if ($turnstile) {
                 $scripts .= ' https://challenges.cloudflare.com';
             }

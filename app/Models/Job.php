@@ -7,6 +7,7 @@ use App\Enums\JobStatus;
 use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Services\ContentScanner;
+use App\Support\ApplicationRestriction;
 use App\Support\JobData;
 use App\Support\JobHtml;
 use Carbon\CarbonImmutable;
@@ -63,6 +64,15 @@ class Job extends Model
                 throw ValidationException::withMessages(['status' => __('ui.jobs.edit_draft_only')]);
             }
             $validated = JobData::validate($job->getAttributes(), ! $job->exists || $originalStatus === JobStatus::Draft->value);
+            if (! $job->exists || ($job->isDirty('status') && in_array($job->status, [JobStatus::Pending, JobStatus::Published], true))) {
+                $company = Company::whereKey($job->company_id)->sharedLock()->first(['id', 'verified_at', 'verified_by']);
+                if (! $company || ! $company->isVerified()) {
+                    throw ValidationException::withMessages(['company_id' => __('validation.exists', ['attribute' => __('ui.jobs.company')])]);
+                }
+                if (app(ApplicationRestriction::class)->companyBlocked($job->company_id) || ($job->exists && app(ApplicationRestriction::class)->jobRemoved($job->id))) {
+                    throw ValidationException::withMessages(['status' => __('reports.blocked')]);
+                }
+            }
             $job->fill(array_intersect_key($validated, array_flip(['ward_name', 'work_address'])));
             $previous = $job->exists ? JobStatus::from($job->getRawOriginal('status')) : JobStatus::Draft;
             if ((! $job->exists && $job->status !== JobStatus::Draft) || ($job->exists && $job->isDirty('status') && ! $previous->canTransitionTo($job->status))) {
@@ -76,7 +86,7 @@ class Job extends Model
                 $result = app(ContentScanner::class)->scan(array_intersect_key($job->getAttributes(), array_flip(ContentScanner::FIELDS)));
                 $job->content_scan_reasons = $result->findings;
                 $job->content_scanned_at = CarbonImmutable::now();
-                if ($result->requiresReview()) {
+                if ($result->requiresReview() || app(ApplicationRestriction::class)->requiresReview($job->id)) {
                     $job->status = JobStatus::Pending;
                     $job->published_at = null;
                 }
@@ -130,7 +140,8 @@ class Job extends Model
 
         return ! $this->trashed() && $this->status === JobStatus::Published
             && $this->published_at !== null && $this->published_at->lte($now)
-            && $this->expires_at !== null && $this->expires_at->gt($now);
+            && $this->expires_at !== null && $this->expires_at->gt($now)
+            && (! $this->exists || ! app(ApplicationRestriction::class)->blocked($this->company_id, $this->id));
     }
 
     /** @return HasOne<JobReview, $this> */
@@ -167,7 +178,7 @@ class Job extends Model
     {
         // T43 adds its removal flag here, shared by detail, list, and future submission lookup.
         // Historical pages must have actually been published, even when their state is now closed/expired.
-        return $query->whereIn('status', [JobStatus::Published, JobStatus::Paused, JobStatus::Expired, JobStatus::Closed])
+        return app(ApplicationRestriction::class)->jobs($query)->whereIn('status', [JobStatus::Published, JobStatus::Paused, JobStatus::Expired, JobStatus::Closed])
             ->where('published_at', '<=', CarbonImmutable::now())
             ->whereHas('company', fn (Builder $company) => $company->whereNotNull('verified_at')->whereNotNull('verified_by'));
     }

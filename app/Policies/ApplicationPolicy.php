@@ -192,6 +192,9 @@ class ApplicationPolicy
     private function scopedApplications(User $current): Builder
     {
         $query = app(ApplicationRetention::class)->retained(Application::query())->whereHas('company');
+        if ($current->role !== Role::Admin) {
+            $query->whereIn('applications.job_id', app(ApplicationRestriction::class)->jobIds());
+        }
 
         return match ($current->role) {
             Role::Admin => $query,

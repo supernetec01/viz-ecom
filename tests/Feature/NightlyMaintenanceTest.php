@@ -253,9 +253,12 @@ it('does not starve later recipients behind already delivered reminders in a bou
 
 it('round trips the new schema without losing existing data and refuses dropping maintenance history', function () {
     $f = grantReminderFixture();
+    $reportSchema = require database_path('migrations/2026_11_30_000027_add_job_reports_and_moderation.php');
+    $reportSchema->down();
     $migration = require database_path('migrations/2026_11_30_000026_add_nightly_maintenance.php');
     $migration->down();
     $migration->up();
+    $reportSchema->up();
     expect($f['grant']->fresh()->isEffective())->toBeTrue();
     expect(DB::table('applications')->where('id', $f['applicationId'])->exists())->toBeTrue();
     app(GrantReminders::class)->run(true, 50);
@@ -278,7 +281,7 @@ it('does not starve reminders behind deleted companies or jobs and counts pendin
 it('continues every task when the logging channel fails', function () {
     Log::shouldReceive('info')->andThrow(new RuntimeException('PRIVATE_LOG_ERROR'));
     $results = app(NightlyMaintenance::class)->run(false, 50, 60);
-    expect($results)->toHaveCount(8);
+    expect($results)->toHaveCount(9);
     foreach ($results as $result) {
         expect($result['status'])->toBe('attention');
         expect($result['logging_error'])->toBe('log_failed');

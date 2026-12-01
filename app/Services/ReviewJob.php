@@ -36,6 +36,7 @@ class ReviewJob
                 $data = Validator::make($input, ['expires_at' => ['required', 'date', 'after:now']], [], ['expires_at' => __('ui.jobs.expires_at')])->validate();
                 JobData::validate($job->getAttributes());
                 $job->expires_at = $data['expires_at'];
+                $job->forceFill(['moderation_requires_review' => false]);
                 $job->transitionTo(JobStatus::Published);
                 $reason = null;
             } else {

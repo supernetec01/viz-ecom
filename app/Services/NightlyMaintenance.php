@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\QueueApplicationSummaries;
+use App\Support\ApplicationRestriction;
 use App\Support\MaintenanceDeletion;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -25,6 +26,7 @@ class NightlyMaintenance
             'reminders' => fn () => app(GrantReminders::class)->run($force, $limit),
             'application_retention' => fn () => app(PurgeExpiredApplications::class)->run($purgeApplications, $limit, $seconds),
             'log_retention' => fn () => app(PurgeExpiredLogs::class)->run($purgeLogs, $limit),
+            'report_retention' => fn () => app(PurgeJobReports::class)->run($force && $productionAllowed && config('job-reports.retention_scheduled'), $limit),
             'sessions' => fn () => app(CleanExpiredSessions::class)->run($force && $productionAllowed, $limit),
             'candidate_cleanup' => function () use ($cleanup): array {
                 $result = app(CleanCandidateFiles::class)->run($cleanup);
@@ -32,7 +34,7 @@ class NightlyMaintenance
                 return array_diff_key($result, ['items' => true, 'unattached_metadata_ids' => true]);
             },
             'application_summaries' => function () use ($force, $limit): array {
-                $rows = DB::table('application_mail_totals')->where('total', '>', 0)
+                $rows = DB::table('application_mail_totals')->where('total', '>', 0)->whereIn('job_id', app(ApplicationRestriction::class)->jobIds())
                     ->whereExists(fn ($q) => $q->selectRaw('1')->from('companies')->whereColumn('companies.id', 'application_mail_totals.company_id')->whereNull('companies.deleted_at'))
                     ->whereExists(fn ($q) => $q->selectRaw('1')->from('jobs')->whereColumn('jobs.id', 'application_mail_totals.job_id')->whereColumn('jobs.company_id', 'application_mail_totals.company_id')->whereNull('jobs.deleted_at'))
                     ->whereExists(fn ($q) => $q->selectRaw('1')->from('company_user')->join('users', 'users.id', '=', 'company_user.user_id')

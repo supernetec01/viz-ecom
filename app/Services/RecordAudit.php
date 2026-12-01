@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Models\AccessGrant;
 use App\Models\JobBoost;
+use App\Models\JobReport;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\MaintenanceDeletion;
@@ -13,6 +14,7 @@ use App\Support\MaintenanceWindow;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -156,6 +158,23 @@ class RecordAudit
         DB::table('audit_logs')->insert(['actor_id' => null, 'actor_role' => 'system', 'action' => 'application.retention_deleted',
             'subject_type' => 'application', 'subject_id' => $id, 'company_id' => $companyId,
             'metadata' => json_encode(['application_id' => $id, 'deleted_at' => now('UTC')->toIso8601String()], JSON_THROW_ON_ERROR), 'created_at' => now('UTC')]);
+    }
+
+    public function reportSubmitted(int $reportId, int $jobId, int $companyId): void
+    {
+        DB::table('audit_logs')->insert(['actor_id' => null, 'actor_role' => 'guest', 'action' => 'job_report.submitted',
+            'subject_type' => 'job_report', 'subject_id' => (string) $reportId, 'company_id' => $companyId,
+            'metadata' => json_encode(['report_id' => $reportId, 'job_id' => $jobId], JSON_THROW_ON_ERROR), 'created_at' => now('UTC')]);
+    }
+
+    public function moderation(User $actor, string $action, string $type, int $id, int $companyId, string $reason, Request $request): void
+    {
+        Gate::forUser($actor)->authorize('viewAny', JobReport::class);
+        if (! in_array($action, ['job.removed', 'job.restored', 'company.locked', 'company.unlocked', 'company.grants_revoked', 'job_report.dismissed'], true)
+            || ! in_array($type, ['job', 'company', 'job_report'], true) || ! in_array($reason, ReportModeration::REASONS, true)) {
+            throw new InvalidArgumentException('Invalid moderation audit.');
+        }
+        $this->append($actor, $action, $type, (string) $id, $companyId, $request, ['reason' => $reason]);
     }
 
     /** Sole exception to append-only: console maintenance after the approved retention period. */

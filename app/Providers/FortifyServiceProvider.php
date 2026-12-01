@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Actions\ResetUserPassword;
+use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Models\User;
+use App\Support\ApplicationRestriction;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -28,6 +30,9 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::authenticateUsing(fn (Request $request) => app(Timebox::class)->call(function (Timebox $timebox) use ($request): ?User {
             $user = User::where('email', $request->string('email')->lower()->toString())->first();
             if (! $user || $user->status !== UserStatus::Active || ! Hash::check($request->string('password')->toString(), $user->password)) {
+                return null;
+            }
+            if ($user->role === Role::Employer && app(ApplicationRestriction::class)->accountBlocked($user->id)) {
                 return null;
             }
             $request->session()->put('login.password_hash', hash('sha256', $user->password));

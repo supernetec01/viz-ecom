@@ -64,13 +64,63 @@ class AccessGrantLifecycle
                 ->orderBy('id')->lockForUpdate()->get(['id']);
             $grants = $this->affected($scope);
             abort_unless(hash_equals($this->previewSignature($actor, $scope, $grants), $data['preview_signature']), 409, __('grants.changed'));
-            foreach ($grants as $grant) {
-                $grant->forceFill(['status' => 'revoked', 'revoked_at' => now('UTC'), 'revoked_by' => $actor->id, 'revoked_reason' => $data['reason']])->save();
-                app(RecordAudit::class)->grantRevoked($actor, $grant, $data['reason'], $operation, $request);
-            }
+            $this->revokeRows($actor, $grants, $data['reason'], $operation, $request);
 
             return $grants->count();
         }, 3);
+    }
+
+    /** @return Collection<int, AccessGrant> */
+    public function companyAffected(int $companyId): Collection
+    {
+        return AccessGrant::query()->where('company_id', $companyId)->where('status', 'active')
+            ->where('ends_at', '>', now()->format('Y-m-d H:i:s.uP'))->orderBy('id')->get();
+    }
+
+    /** @param Collection<int, AccessGrant> $grants */
+    public function companySignature(User $actor, int $companyId, Collection $grants): string
+    {
+        $rows = $grants->map(fn (AccessGrant $grant): array => [$grant->id, $grant->job_id, $grant->order_id, $grant->getRawOriginal('starts_at'), $grant->getRawOriginal('ends_at')])->all();
+
+        return hash_hmac('sha256', json_encode([$actor->id, $companyId, $rows], JSON_THROW_ON_ERROR), (string) config('app.key'));
+    }
+
+    public function revokeCompany(User $actor, string $companyId, array $input, Request $request): int
+    {
+        $company = app(ReportModeration::class)->company($actor, $companyId);
+        $data = Validator::make($input, ['reason' => ['required', Rule::in(self::REASONS)], 'preview_signature' => ['required', 'string', 'size:64']])->validate();
+        $operation = (string) Str::ulid();
+
+        return DB::transaction(function () use ($actor, $company, $data, $operation, $request): int {
+            $fresh = User::whereKey($actor->id)->sharedLock()->firstOrFail();
+            app(ReportModeration::class)->authorize($fresh);
+            Job::withTrashed()->where('company_id', $company->id)->orderBy('id')->lockForUpdate()->get(['id']);
+            Company::whereKey($company->id)->lockForUpdate()->firstOrFail();
+            Order::whereIn('id', AccessGrant::where('company_id', $company->id)->select('order_id'))->orderBy('id')->lockForUpdate()->get(['id']);
+            $grants = $this->companyAffected($company->id);
+            abort_unless(hash_equals($this->companySignature($actor, $company->id, $grants), $data['preview_signature']), 409, __('grants.changed'));
+            if ($grants->isEmpty()) {
+                return 0;
+            }
+            $this->revokeRows($actor, $grants, $data['reason'], $operation, $request);
+            DB::table('company_moderations')->insert(['company_id' => $company->id, 'actor_id' => $actor->id, 'action' => 'grants_revoked', 'reason' => $data['reason'], 'created_at' => now('UTC')]);
+            app(RecordAudit::class)->moderation($actor, 'company.grants_revoked', 'company', $company->id, $company->id, $data['reason'], $request);
+
+            return $grants->count();
+        }, 3);
+    }
+
+    /**
+     * Both per-job T39 and company T43 use this same irreversible transition/audit.
+     *
+     * @param  Collection<int, AccessGrant>  $grants
+     */
+    private function revokeRows(User $actor, Collection $grants, string $reason, string $operation, Request $request): void
+    {
+        foreach ($grants as $grant) {
+            $grant->forceFill(['status' => 'revoked', 'revoked_at' => now('UTC'), 'revoked_by' => $actor->id, 'revoked_reason' => $reason])->save();
+            app(RecordAudit::class)->grantRevoked($actor, $grant, $reason, $operation, $request);
+        }
     }
 
     public function renew(User $actor, string $id, array $input): Order
