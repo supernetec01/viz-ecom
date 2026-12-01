@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Models\Company;
 use App\Models\User;
 use App\Notifications\EmployerInvitation;
+use App\Support\ApplicationRestriction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Password;
@@ -18,6 +19,7 @@ class EmployerAccounts
     public function create(User $actor, Company $company, array $input): User
     {
         Gate::forUser($actor)->authorize('update', $company);
+        abort_if(app(ApplicationRestriction::class)->companyBlocked($company->id), 403);
         if (is_string($input['email'] ?? null)) {
             $input['email'] = Str::lower(trim($input['email']));
         }
@@ -27,6 +29,8 @@ class EmployerAccounts
         ])->validate();
 
         return DB::transaction(function () use ($company, $data): User {
+            Company::whereKey($company->id)->sharedLock()->firstOrFail();
+            abort_if(app(ApplicationRestriction::class)->companyBlocked($company->id), 403);
             $user = new User;
             $user->forceFill($data + ['password' => Str::random(64), 'role' => Role::Employer, 'status' => UserStatus::Active])->save();
             $company->employers()->attach($user);
@@ -47,7 +51,8 @@ class EmployerAccounts
     {
         $employer = $this->managedEmployer($actor, $company, $employer);
         DB::transaction(function () use ($employer, $status): void {
-            $employer->forceFill(['status' => $status])->save();
+            abort_if($status === UserStatus::Active && app(ApplicationRestriction::class)->accountBlocked($employer->id), 403);
+            $employer->forceFill(['status' => $status, 'moderation_suspended' => false])->save();
             Password::deleteToken($employer);
         });
     }

@@ -7,6 +7,8 @@ use App\Http\Controllers\ApplicationSubmissionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoostOrderController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\JobReportController;
+use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\PaymentConfirmationController;
 use App\Http\Controllers\PrivateFileController;
 use App\Http\Controllers\PrivateFileViewerController;
@@ -19,6 +21,17 @@ use App\Support\PublicSeo;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'public.home')->middleware(CaptureApplicationSource::class)->name('home');
+Route::get('/bao-cao-tin/{id}', [JobReportController::class, 'show'])->where('id', '[1-9][0-9]*')->name('reports.create');
+Route::post('/bao-cao-tin/{id}', [JobReportController::class, 'store'])->where('id', '[1-9][0-9]*')->name('reports.store');
+Route::view('/bao-cao-da-nhan', 'public.report-thanks')->name('reports.thanks');
+Route::middleware('auth')->group(function () {
+    Route::get('/app/kiem-duyet-tin/{id}', [ModerationController::class, 'job'])->name('moderation.jobs.show');
+    Route::post('/app/kiem-duyet-tin/{id}/{action}', [ModerationController::class, 'jobAction'])->where('action', 'remove|restore')->name('moderation.jobs.action');
+    Route::post('/app/bao-cao-tin/{id}/bo-qua', [ModerationController::class, 'dismiss'])->name('moderation.reports.dismiss');
+    Route::get('/app/kiem-duyet-cong-ty/{id}', [ModerationController::class, 'company'])->name('moderation.companies.show');
+    Route::post('/app/kiem-duyet-cong-ty/{id}/thu-hoi', [ModerationController::class, 'revoke'])->name('moderation.companies.revoke');
+    Route::post('/app/kiem-duyet-cong-ty/{id}/{action}', [ModerationController::class, 'companyAction'])->where('action', 'lock|unlock')->name('moderation.companies.action');
+});
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
 Route::get('/sitemaps/pages.xml', [SitemapController::class, 'pages'])->name('sitemap.pages');
 Route::get('/sitemaps/{type}/{page}.xml', [SitemapController::class, 'entries'])->where('type', 'jobs|companies')->where('page', '[1-9][0-9]*')->name('sitemap.entries');

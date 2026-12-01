@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\Job;
 use App\Models\Order;
 use App\Models\User;
+use App\Support\ApplicationRestriction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,7 +27,7 @@ class RequestApplicationAccess
     {
         abort_unless($this->allowed($user), 403);
 
-        return Job::query()->whereIn('status', ['published', 'paused', 'expired', 'closed'])
+        return app(ApplicationRestriction::class)->jobs(Job::query())->whereIn('status', ['published', 'paused', 'expired', 'closed'])
             ->whereHas('company', fn (Builder $companies) => $companies->whereHas('employers', fn (Builder $users) => $users->where('users.id', $user->id)))
             ->select(['jobs.id', 'jobs.company_id', 'jobs.title', 'jobs.status'])
             ->selectSub(Company::query()->select('name')->whereColumn('companies.id', 'jobs.company_id')->limit(1), 'company_name')
@@ -45,6 +46,7 @@ class RequestApplicationAccess
             abort_unless($job !== null, 403);
             abort_unless(Company::query()->whereKey($job->company_id)->sharedLock()->first(['id'])
                 && DB::table('company_user')->where('company_id', $job->company_id)->where('user_id', $user->id)->sharedLock()->first(), 403);
+            abort_if(app(ApplicationRestriction::class)->blocked($job->company_id, $job->id), 403);
             // The SELECT projection can predate a lock wait. Re-read after locking.
             if (AccessGrant::query()->effective()->where('company_id', $job->company_id)->where('job_id', $job->id)->exists()) {
                 return null;

@@ -1,5 +1,17 @@
 # Checklist chuyển từ demo sang triển khai thực tế
 
+## T43 — điều kiện mở báo cáo và kiểm duyệt
+
+- [ ] Migrate000027, config:clear, build assets và restart worker. Khóa JOB_REPORT_HMAC_KEY riêng tối thiểu32 ký tự, không dùng khóa local hoặc commit vào Git.
+- [ ] Turnstile thật cho action report_job, hostname đúng; thử lỗi/replay. CSP Cloudflare chỉ ở form, có nonce, không eval/inline.
+- [ ] Scheduler chạy mỗi phút, có cảnh báo khi `reports:purge --identifiers --force` lỗi/bỏ lỡ. Dữ liệu hết hạn không còn tính quota, nhưng máy chủ/cron ngừng sẽ làm chậm xóa vật lý; chưa kiểm chứng production.
+- [ ] Ẩn/tắt IP ở access logs của web server/proxy/CDN cho đường dẫn báo cáo; không sao lưu report_rate_events và không log query bindings. Session reports.* không ghi IP/UA, reports không gắn reporter.
+- [ ] Chủ hệ thống xem `reports:purge` dry-run trước bật REPORT_RETENTION_SCHEDULED và cổng xóa production T42. Reports giữ12tháng; ledger chống spam24h là lịch xóa tạm riêng đã duyệt.
+- [ ] Thử admin gỡ/restore (draft→T12→T13), khóa công ty/thu hồi session, unlock bằng Authenticator thật và xem trước thu hồi toàn quyền. Giữ paid; unlock không phục hồi revoked.
+- [ ] Xác nhận trên hạ tầng thật các request mới bị chặn, URL file ký cũ không vượt cờ, proxy tin cậy đúng cấu hình. Các test local/CI không thay kiểm tra cấu hình vận hành thật.
+
+T03B/thiết bị tin cậy riêng chưa có; T43 thu hồi session registry/cookie nhớ và thêm thử thách MFA cho unlock, giữ cấu hình2FA. Không tự bật xóa hoặc PDF production. Xem [vận hành T43](van-hanh-t43.md).
+
 ## T42 — điều kiện bật lịch và xóa dữ liệu
 
 T42 đã có lịch 02:00 Asia/Ho_Chi_Minh và migration mới000026. Deploy migration trước chạy worker/lịch, config:clear, queue:restart; không migrate:fresh DB hiện có. Cài cron schedule:run mỗi phút, worker database queue application-mail và cache database chung có lock; kiểm timezone hệ thống/DB UTC và hiển thị VN. Xem [hướng dẫn T42](van-hanh-t42.md).

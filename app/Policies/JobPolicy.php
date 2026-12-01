@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Models\Job;
 use App\Models\User;
+use App\Support\ApplicationRestriction;
 use Illuminate\Auth\Access\Response;
 
 class JobPolicy
@@ -30,12 +31,12 @@ class JobPolicy
 
     public function update(User $user, Job $job): Response
     {
-        return $this->decision($this->view($user, $job)->allowed() && $job->fresh()?->status === JobStatus::Draft);
+        return $this->decision($this->view($user, $job)->allowed() && ! app(ApplicationRestriction::class)->blocked($job->company_id, $job->id) && $job->fresh()?->status === JobStatus::Draft);
     }
 
     public function replicate(User $user, Job $job): Response
     {
-        return $this->view($user, $job);
+        return $this->decision($this->view($user, $job)->allowed() && ! app(ApplicationRestriction::class)->blocked($job->company_id, $job->id));
     }
 
     public function submit(User $user, Job $job): Response
@@ -52,7 +53,7 @@ class JobPolicy
 
     public function review(User $user, Job $job): Response
     {
-        return $this->decision($this->reviewAny($user)->allowed() && $job->fresh()?->status === JobStatus::Pending);
+        return $this->decision($this->reviewAny($user)->allowed() && ! app(ApplicationRestriction::class)->blocked($job->company_id, $job->id) && $job->fresh()?->status === JobStatus::Pending);
     }
 
     public function pause(User $user, Job $job): Response
@@ -77,7 +78,7 @@ class JobPolicy
 
     private function inStates(User $user, Job $job, array $states): Response
     {
-        return $this->decision($this->view($user, $job)->allowed() && in_array($job->fresh()?->status, $states, true));
+        return $this->decision($this->view($user, $job)->allowed() && ! app(ApplicationRestriction::class)->blocked($job->company_id, $job->id) && in_array($job->fresh()?->status, $states, true));
     }
 
     private function decision(bool $allowed): Response

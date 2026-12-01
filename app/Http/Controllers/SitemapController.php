@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Job;
+use App\Support\ApplicationRestriction;
 use App\Support\PublicSeo;
 use Illuminate\Http\Response;
 use XMLWriter;
@@ -16,7 +17,7 @@ class SitemapController
     {
         $entries = [['loc' => PublicSeo::url('sitemap.pages')]];
         foreach (['jobs', 'companies'] as $type) {
-            $query = $type === 'jobs' ? Job::publiclyVisible() : Company::whereNotNull('verified_at')->whereNotNull('verified_by');
+            $query = $type === 'jobs' ? Job::publiclyVisible() : app(ApplicationRestriction::class)->companies(Company::query())->whereNotNull('verified_at')->whereNotNull('verified_by');
             for ($page = 1, $last = max(1, (int) ceil($query->count() / self::PER_PAGE)); $page <= $last; $page++) {
                 $entries[] = ['loc' => PublicSeo::url('sitemap.entries', ['type' => $type, 'page' => $page])];
             }
@@ -33,7 +34,7 @@ class SitemapController
     public function entries(string $type, string $page): Response
     {
         abort_if(strlen($page) > 9, 404);
-        $query = $type === 'jobs' ? Job::publiclyVisible()->select(['id', 'slug', 'updated_at']) : Company::whereNotNull('verified_at')->whereNotNull('verified_by')->select(['id', 'updated_at']);
+        $query = $type === 'jobs' ? Job::publiclyVisible()->select(['id', 'slug', 'updated_at']) : app(ApplicationRestriction::class)->companies(Company::query())->whereNotNull('verified_at')->whereNotNull('verified_by')->select(['id', 'updated_at']);
         $records = $query->orderBy('id')->paginate(self::PER_PAGE, page: (int) $page);
         abort_if((int) $page > $records->lastPage(), 404);
         $entries = $records->map(fn ($record): array => [

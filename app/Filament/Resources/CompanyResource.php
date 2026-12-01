@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Filament\Resources\CompanyResource\Pages;
 use App\Filament\Resources\CompanyResource\RelationManagers\EmployerAccountsRelationManager;
 use App\Models\Company;
+use App\Models\JobReport;
 use App\Models\User;
 use App\Rules\AllowedChannelUrl;
 use Filament\Actions\Action;
@@ -75,6 +76,8 @@ class CompanyResource extends Resource
         ])->filters([SelectFilter::make('type')->label(__('ui.companies.type'))->options(__('ui.companies.types'))])
             ->recordActions([
                 EditAction::make(),
+                Action::make('moderation')->label(__('reports.moderation'))->visible(fn (): bool => Gate::allows('viewAny', JobReport::class))
+                    ->url(fn (Company $record): string => route('moderation.companies.show', $record->id)),
                 Action::make('verify')->label(__('ui.companies.verify'))->authorize('verify')
                     ->visible(fn (Company $record): bool => ! $record->isVerified())->requiresConfirmation()
                     ->action(function (Company $record): void {

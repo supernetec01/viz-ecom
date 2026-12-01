@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Jobs\SendGrantReminder;
 use App\Models\AccessGrant;
 use App\Models\Company;
+use App\Support\ApplicationRestriction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ class GrantReminders
     /** @return Builder<AccessGrant> */
     public function due(): Builder
     {
-        return AccessGrant::query()->effective()->whereHas('company')->whereHas('job')->where('ends_at', '<=', now('UTC')->addDays(3)->format('Y-m-d H:i:s.uP'))
+        return AccessGrant::query()->effective()->whereIn('access_grants.job_id', app(ApplicationRestriction::class)->jobIds())->whereHas('company')->whereHas('job')->where('ends_at', '<=', now('UTC')->addDays(3)->format('Y-m-d H:i:s.uP'))
             ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('access_grants as later')
                 ->whereColumn('later.company_id', 'access_grants.company_id')->whereColumn('later.job_id', 'access_grants.job_id')
                 ->where('later.status', '<>', 'revoked')->where(fn ($tail) => $tail->whereColumn('later.ends_at', '>', 'access_grants.ends_at')

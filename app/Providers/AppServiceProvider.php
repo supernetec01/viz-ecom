@@ -11,6 +11,7 @@ use App\Services\DocumentSandbox;
 use App\Services\EmployerSessions;
 use App\Services\RecordAudit;
 use App\Services\RecordSuccessfulLogin;
+use App\Support\ReportPrivateSessionHandler;
 use Illuminate\Auth\Events\CurrentDeviceLogout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -39,6 +40,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        app('session')->extend('database', fn ($app) => new ReportPrivateSessionHandler(
+            $app['db']->connection(config('session.connection')), config('session.table'), config('session.lifetime'), $app));
         Event::listen(FileProcessingRetryRequested::class, function (FileProcessingRetryRequested $event): void {
             app(RecordAudit::class)->processingRetry(User::query()->findOrFail($event->actorId), $event->fileId, $event->stage, request());
             Log::info('candidate_file_retry_audit', ['actor_id' => $event->actorId, 'file_id' => $event->fileId,
@@ -48,7 +51,8 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        RateLimiter::for('web', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+        // Reporting has its own HMAC rolling quotas. The coarse web guard keeps no IP-derived key for it.
+        RateLimiter::for('web', fn (Request $request) => Limit::perMinute(120)->by($request->routeIs('reports.*') ? 'public-job-reports' : $request->ip()));
         RateLimiter::for('applications', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         Event::listen(Login::class, function (Login $event): void {
             app(RecordSuccessfulLogin::class)->record($event, request());

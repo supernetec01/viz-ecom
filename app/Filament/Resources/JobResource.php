@@ -7,6 +7,7 @@ use App\Filament\Resources\JobResource\Pages;
 use App\Models\Company;
 use App\Models\Job;
 use App\Models\JobCategory;
+use App\Models\JobReport;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\ManageJobs;
@@ -121,6 +122,8 @@ class JobResource extends Resource
         ])->filters([SelectFilter::make('status')->label(__('ui.jobs.status'))->options(__('ui.jobs.states'))])
             ->recordActions([
                 ViewAction::make()->label(__('ui.jobs.preview')),
+                Action::make('moderation')->label(__('reports.moderation'))->visible(fn (): bool => Gate::allows('viewAny', JobReport::class))
+                    ->url(fn (Job $record): string => route('moderation.jobs.show', $record->id)),
                 EditAction::make(),
                 ActionGroup::make([
                     self::submissionAction(),

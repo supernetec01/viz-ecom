@@ -14,8 +14,9 @@ class VerifyTurnstile
         return (string) (config('turnstile.site_key') ?: (app()->environment('local', 'testing') ? '1x00000000000000000000AA' : ''));
     }
 
-    public function verify(string $token): void
+    public function verify(string $token, string $action = 'apply_job'): void
     {
+        abort_unless(in_array($action, ['apply_job', 'report_job'], true), 503);
         $secret = (string) (config('turnstile.secret_key') ?: (app()->environment('local', 'testing') ? '1x0000000000000000000000000000000AA' : ''));
         $site = $this->siteKey();
         $demo = app()->environment('local', 'testing');
@@ -32,7 +33,7 @@ class VerifyTurnstile
             $result = $response->json();
             $valid = $response->successful() && is_array($result) && ($result['success'] ?? false) === true;
             if (! $demo) {
-                $valid = $valid && ($result['action'] ?? '') === 'apply_job'
+                $valid = $valid && ($result['action'] ?? '') === $action
                     && strtolower((string) ($result['hostname'] ?? '')) === strtolower((string) parse_url(config('app.url'), PHP_URL_HOST));
             }
             if (! $valid) {

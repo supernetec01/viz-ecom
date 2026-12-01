@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Models\User;
+use App\Support\ApplicationRestriction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -26,7 +27,7 @@ class EmployerSessions
 
                 return;
             }
-            abort_unless($current->status === UserStatus::Active && hash_equals($current->password, $user->password), 403);
+            abort_unless($current->status === UserStatus::Active && ! app(ApplicationRestriction::class)->accountBlocked($current->id) && hash_equals($current->password, $user->password), 403);
             $rows = DB::table('employer_sessions')->where('user_id', $current->id)->whereNull('revoked_at');
             $rows->clone()->where(function ($query) use ($current) {
                 $query->where('last_seen_at', '<=', now()->subMinutes((int) config('session.lifetime')))

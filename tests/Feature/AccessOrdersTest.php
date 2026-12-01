@@ -247,6 +247,8 @@ it('enforces the order job company binding in PostgreSQL', function () {
 it('backfills only known old grant scopes without losing legacy records', function () {
     $f = applicationAccessFixture();
     $grant = applicationAccessGrant($f);
+    $reportSchema = require database_path('migrations/2026_11_30_000027_add_job_reports_and_moderation.php');
+    $reportSchema->down();
     $maintenance = require database_path('migrations/2026_11_30_000026_add_nightly_maintenance.php');
     $maintenance->down();
     $boostSchema = require database_path('migrations/2026_11_28_000025_create_plans_and_job_boosts.php');
@@ -263,6 +265,7 @@ it('backfills only known old grant scopes without losing legacy records', functi
     $lifecycle->up();
     $boostSchema->up();
     $maintenance->up();
+    $reportSchema->up();
     expect(Order::findOrFail($grant->order_id)->job_id)->toBe($f['job']->id);
     expect($grant->fresh()->isEffective())->toBeTrue();
     expect(DB::table('applications')->where('id', $f['applicationId'])->exists())->toBeTrue();

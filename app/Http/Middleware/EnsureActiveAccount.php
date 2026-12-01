@@ -2,8 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Role;
 use App\Enums\UserStatus;
 use App\Models\User;
+use App\Support\ApplicationRestriction;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +18,7 @@ class EnsureActiveAccount
         if ($request->routeIs('two-factor.login*') && ($id = $request->session()->get('login.id'))) {
             $pending = User::find($id);
             $stamp = $request->session()->get('login.password_hash');
-            if (! $pending || $pending->status !== UserStatus::Active || ! is_string($stamp) || ! hash_equals(hash('sha256', $pending->password), $stamp)) {
+            if (! $pending || $pending->status !== UserStatus::Active || ($pending->role === Role::Employer && app(ApplicationRestriction::class)->accountBlocked($pending->id)) || ! is_string($stamp) || ! hash_equals(hash('sha256', $pending->password), $stamp)) {
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
@@ -24,7 +26,8 @@ class EnsureActiveAccount
             }
         }
         if ($user = $request->user()) {
-            if ($user->fresh()?->status !== UserStatus::Active) {
+            $current = $user->fresh();
+            if (! $current || $current->status !== UserStatus::Active || ($current->role === Role::Employer && app(ApplicationRestriction::class)->accountBlocked($current->id))) {
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();

@@ -7,6 +7,7 @@ use App\Enums\UserStatus;
 use App\Mail\ApplicationSummaryMail;
 use App\Models\Company;
 use App\Models\Job;
+use App\Support\ApplicationRestriction;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,7 @@ class SendApplicationSummaryMail
             $company = Company::find($companyId);
             $job = Job::where('company_id', $companyId)->find($jobId);
             $recipient = $company?->employers()->whereKey($userId)->where('role', Role::Employer->value)->where('status', UserStatus::Active->value)->first();
-            if (! $company || ! $job || ! $recipient) {
+            if (! $company || ! $job || ! $recipient || app(ApplicationRestriction::class)->blocked($companyId, $jobId)) {
                 return null;
             }
             $claim = DB::transaction(function () use ($jobId, $companyId, $userId): array {

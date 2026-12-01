@@ -31,7 +31,7 @@ class BoostOrders
     {
         Gate::forUser($actor)->authorize('viewAny', Job::class);
 
-        return Job::visibleTo($actor)->whereIn('status', ['published', 'paused'])->where('published_at', '<=', now())
+        return app(ApplicationRestriction::class)->jobs(Job::visibleTo($actor))->whereIn('status', ['published', 'paused'])->where('published_at', '<=', now())
             ->where('expires_at', '>', now())->select(['jobs.id', 'jobs.company_id', 'jobs.title', 'jobs.status', 'jobs.expires_at'])->with('company:id,name');
     }
 
@@ -56,6 +56,8 @@ class BoostOrders
             Gate::forUser($fresh)->authorize('viewAny', Job::class);
             $job = $this->jobs($fresh)->whereKey($jobId)->lockForUpdate()->first();
             abort_unless($job !== null, 403);
+            Company::whereKey($job->company_id)->sharedLock()->firstOrFail(['id']);
+            abort_if(app(ApplicationRestriction::class)->blocked($job->company_id, $job->id), 403);
             if ($fresh->role === Role::Staff) {
                 abort_unless(DB::table('staff_company')->where('company_id', $job->company_id)->where('user_id', $fresh->id)->sharedLock()->first() !== null, 403);
             }

@@ -324,3 +324,11 @@ php .tools/composer.phar test
 ```
 
 Biến này chỉ tăng thời gian chờ của Composer cho lệnh kiểm tra; không đổi giới hạn thời gian chạy bộ kiểm tra file. Xem [tài liệu Composer](https://getcomposer.org/doc/03-cli.md#composer-process-timeout).
+
+## T43 — báo cáo và kiểm duyệt vi phạm
+
+Nhánh `codex/t43-job-reports`, [PR #46](https://github.com/supernetec01/viz-ecom/pull/46), chưa merge main. Sau khi lấy nhánh, chạy `php artisan migrate` (migration mới000027), `php artisan config:clear`, `npm run build`, rồi `php artisan serve --host=127.0.0.1 --port=8000`. Không migrate:fresh DB đang dùng. Cần `JOB_REPORT_HMAC_KEY` riêng tối thiểu32 ký tự ngẫu nhiên trong .env; thiếu khóa thì báo cáo bị chặn. Không commit khóa.
+
+Mở một tin công khai và bấm **Báo cáo tin**: chỉ chọn lý do, không nhập thông tin cá nhân. Local dùng Turnstile thử nghiệm; production cần khóa thật. Admin xem **Báo cáo tin** `/app/bao-cao-tin`, hoặc link **Kiểm duyệt** trong tin/công ty. Gỡ tin chặn công khai/ứng tuyển/employer đọc hồ sơ nhưng giữ quyền và đơn paid. Khôi phục về draft, phải quét/duyệt lại. Khóa công ty thu hồi phiên; mở khóa cần lý do và Authenticator mới. **Thu hồi mọi quyền công ty** là thao tác riêng, phải xem danh sách và không đảo ngược.
+
+`php artisan reports:purge --identifiers` xem trước định danh hết24h; thêm `--force` mới xóa. `php artisan reports:purge` xem trước báo cáo đủ12tháng. Lịch dọn định danh chạy mỗi phút; lịch xóa báo cáo production tắt mặc định và chịu cổng T42. Cần giám sát cron và ẩn IP ở proxy/access logs, không sao lưu ledger tạm. Xem [hướng dẫn vận hành và giới hạn](docs/van-hanh-t43.md), [quyết định](docs/de-xuat-t43.md), [báo cáo kiểm tra](docs/bao-cao-t43.md).

@@ -98,7 +98,7 @@ orders: id, company_id, loại (quyền xem hồ sơ hoặc gói đẩy tin), s�
 
 audit_logs: id, user_id, hành động, đối tượng (loại và id), IP, user agent, thời điểm. Không lưu nội dung CV hay SĐT trong nhật ký.
 
-reports: id, job_id, lý do, nội dung, thời điểm, trạng thái xử lý.
+reports: id, job_id, lý do cố định (scam/inaccurate/inappropriate/other), trạng thái pending/dismissed/removed, handled_by, handled_at, created_at. Không nội dung tự nhập hoặc định danh reporter. report_rate_events riêng chỉ HMAC IP có khóa, job_id và thời gian, hết hạn 24 giờ, không report_id. job_moderations/company_moderations lưu lịch sử actor/action/reason/time. Cờ jobs.moderation_removed_at/moderation_requires_review, companies.violation_locked_at, users.moderation_suspended đọc qua ApplicationRestriction.
 
 ### 3.2. Ràng buộc và chỉ mục quan trọng
 
@@ -654,7 +654,7 @@ T37 triển khai theo quyết định đã duyệt ngày27/11: tin published/pau
 
 | Mã | Việc cần làm | Tiêu chí hoàn thành và test bắt buộc |
 | --- | --- | --- |
-| T43 | Nút "Báo cáo tin" cho ứng viên và màn hình xử lý của admin. Tin gỡ vi phạm dùng cờ riêng, thêm vào scope công khai chung ở CODEMAP; không dùng closed thay thế | Test: giới hạn số báo cáo từ cùng một người, có captcha. Admin gỡ tin được; chi tiết tin gỡ trả 404 không lộ nội dung, không ở danh sách/gợi ý/sitemap |
+| T43 | Báo cáo 4 lý do cố định, không tài khoản/ô nhập tự do, Turnstile server; HMAC IP tạm 24h, quota 3/IP/giờ và 1/IP/tin/24h; reports giữ 12 tháng. Admin xử lý/gỡ/khôi phục về draft bắt buộc T12/T13; lịch sử + audit. Khóa công ty giữ quyền/paid, thu hồi phiên; unlock cần MFA mới. Thu hồi mọi quyền công ty là thao tác riêng dùng T39, không đảo ngược. Cờ đọc duy nhất qua ApplicationRestriction | Test lý do/captcha/quota/đồng thời/privacy/xóa, không tự gỡ; admin-only, 404/apply deny, restore duyệt lại; flags chặn hồ sơ/file nhưng giữ grant; khóa/unlock/revoke độc lập, MFA và audit rollback. Quyết định đầy đủ: docs/de-xuat-t43.md; vận hành: docs/van-hanh-t43.md |
 | T44 | Nút "Sao chép nội dung đăng Zalo" trong trang quản trị, kèm link có ?nguon= | Nội dung có vị trí, lương, địa điểm, link. Test link đúng và có tham số nguồn |
 | T45 | Trang thống kê cho admin: lượt xem tin, số hồ sơ, doanh thu, nguồn ứng viên | Số liệu khớp với dữ liệu mẫu trong test. Truy vấn không chạy chậm với dữ liệu lớn (kiểm tra bằng 10.000 dòng) |
 | T46 ⚠ | Admin xóa thủ công cho trường hợp pháp lý hợp lệ, xóa thông tin cá nhân và file, ghi nhật ký; không có chức năng ứng viên tự xóa | Test: sau xóa không còn thông tin cá nhân hoặc file; chỉ giữ thống kê không định danh. Nhà tuyển dụng không còn thấy hồ sơ |
