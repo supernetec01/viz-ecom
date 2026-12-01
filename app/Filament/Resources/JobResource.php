@@ -122,6 +122,7 @@ class JobResource extends Resource
         ])->filters([SelectFilter::make('status')->label(__('ui.jobs.status'))->options(__('ui.jobs.states'))])
             ->recordActions([
                 ViewAction::make()->label(__('ui.jobs.preview')),
+                self::zaloAction(),
                 Action::make('moderation')->label(__('reports.moderation'))->visible(fn (): bool => Gate::allows('viewAny', JobReport::class))
                     ->url(fn (Job $record): string => route('moderation.jobs.show', $record->id)),
                 EditAction::make(),
@@ -178,6 +179,12 @@ class JobResource extends Resource
                 }
                 Notification::make()->success()->title(__($result->status === JobStatus::Pending ? 'ui.review.submitted_pending' : 'ui.review.submitted_published'))->send();
             });
+    }
+
+    public static function zaloAction(): Action
+    {
+        return Action::make('zalo')->label(__('zalo.title'))->authorize('share')
+            ->url(fn (Job $record): string => route('jobs.zalo-copy', $record->id));
     }
 
     public static function getPages(): array

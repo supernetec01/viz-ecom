@@ -16,6 +16,7 @@ use App\Http\Controllers\PublicCompanyController;
 use App\Http\Controllers\PublicJobController;
 use App\Http\Controllers\PublicJobDetailController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\ZaloJobCopyController;
 use App\Http\Middleware\CaptureApplicationSource;
 use App\Support\PublicSeo;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,7 @@ Route::get('/bao-cao-tin/{id}', [JobReportController::class, 'show'])->where('id
 Route::post('/bao-cao-tin/{id}', [JobReportController::class, 'store'])->where('id', '[1-9][0-9]*')->name('reports.store');
 Route::view('/bao-cao-da-nhan', 'public.report-thanks')->name('reports.thanks');
 Route::middleware('auth')->group(function () {
+    Route::get('/app/tin-tuyen-dung/{id}/noi-dung-zalo', ZaloJobCopyController::class)->name('jobs.zalo-copy');
     Route::get('/app/kiem-duyet-tin/{id}', [ModerationController::class, 'job'])->name('moderation.jobs.show');
     Route::post('/app/kiem-duyet-tin/{id}/{action}', [ModerationController::class, 'jobAction'])->where('action', 'remove|restore')->name('moderation.jobs.action');
     Route::post('/app/bao-cao-tin/{id}/bo-qua', [ModerationController::class, 'dismiss'])->name('moderation.reports.dismiss');

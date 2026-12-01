@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "test:clipboard": "node --test tests/JavaScript/ZaloClipboard.test.js",
         "dev": "vite"
     },
     "devDependencies": {

@@ -1,5 +1,12 @@
 # CODEMAP — điểm tích hợp nghiệp vụ
 
+## T44 — nội dung đăng Zalo trong quản trị
+
+- `JobPolicy::share` dùng lại quyền view (admin active hoặc staff đang phụ trách) và scope `Job::publiclyVisible()` hiện tại. Không tạo nội dung cho draft/pending/paused/expired/closed, tin hết hạn/bị gỡ/công ty bị khóa/chưa xác minh/xóa mềm. URL trực tiếp kiểm lại quyền, không chỉ ẩn nút.
+- `JobResource::zaloAction` có trong bảng tin và `ViewJob`; mở `ZaloJobCopyController` tại GET `/app/tin-tuyen-dung/{id}/noi-dung-zalo`. Không đọc applications hoặc tạo route gửi Zalo.
+- Nội dung văn bản gồm vị trí, tên công ty, lương qua JobPresentation, địa chỉ qua workplaceAddress và PublicSeo::url dựa APP_URL. Không copy rich text hoặc thông tin nội bộ. Mã nguồn mặc định zalo, tùy chỉnh bằng ApplicationSource::normalize (T21); query khác không đưa vào link. Nội dung thoát ký tự trong textarea readonly; no-store/noindex, Vite nonce theo CSP hiện có.
+- `resources/js/app.js` phần data-copy-text sao chép toàn bộ textarea; chỉ báo thành công sau Promise writeText thành công. Clipboard bị chặn/không có API thì focus/select để copy thủ công. Không JS vẫn có nội dung chọn được. `npm run test:clipboard` dùng Node built-ins, CI chạy bốn tình huống, không thêm dependency. Trình duyệt chỉ ghi clipboard theo thao tác bấm, không gửi dữ liệu ra Zalo.
+
 ## T43 — báo cáo và cờ vi phạm
 
 - `SubmitJobReport` là điểm nhận báo cáo: whitelist reason, `VerifyTurnstile::verify(..., 'report_job')`, HMAC IP chuẩn hóa, mutex PostgreSQL + transaction cho quota rolling và insert/audit. `reports` không có dữ liệu reporter; `report_rate_events` không có report_id, tự hết hạn 24 giờ. `ReportPrivateSessionHandler` loại IP/UA trên reports.*; guard thô dùng bucket chung, không lưu IP trong cache key.
@@ -139,7 +146,7 @@ GrantReminders/SendGrantReminder/DeliverGrantReminder kiểm lại người nh�
 - `CaptureApplicationSource` chỉ gắn vào bốn trang GET công khai: home, jobs.index, jobs.show, companies.show; chỉ ghi nguồn sau phản hồi 200/301, không từ 404/422, auth/quản trị/robots/sitemap. Slug cũ lưu nguồn trong session trước redirect nên không phải mang nguồn qua Location.
 - `ApplicationSource::normalize()` chấp nhận 1–64 ký tự ASCII, đầu chữ/số, còn lại chữ/số/gạch ngang/gạch dưới, chuẩn hóa chữ thường. TrimStrings bỏ qua `nguon` để khoảng trắng/xuống dòng không được hợp thức hóa trước kiểm tra. Nguồn mới hợp lệ nhất ghi vào `application_source`, nguồn thiếu/sai không xóa giá trị cũ; tồn tại theo vòng đời phiên Laravel, không dùng cookie theo dõi riêng.
 - T24 dùng `ApplicationSource::current($request->session())` khi lưu hồ sơ; không tin hidden input hoặc POST nguồn. Nguồn chỉ là nhãn thống kê do người chia sẻ tự khai báo, không phải chứng cứ định danh/phân quyền. Không đưa vào nội dung, canonical/OG/JobPosting.
-- `public/jobs/show.blade.php` chỉ hiện chia sẻ khi hàm nhận hồ sơ đúng; `resources/js/app.js` copy URL APP_URL có `nguon=chia-se`. Link không lấy nguồn hay tham số bất kỳ từ request; không JS vẫn có ô readonly để copy. Lỗi clipboard chọn ô và báo copy thủ công, không báo thành công giả. Không API Zalo hoặc gửi tin nhắn; T44 sẽ bổ sung công cụ nhân viên.
+- `public/jobs/show.blade.php` chỉ hiện chia sẻ khi hàm nhận hồ sơ đúng; `resources/js/app.js` copy URL APP_URL có `nguon=chia-se`. Link không lấy nguồn hay tham số bất kỳ từ request; không JS vẫn có ô readonly để copy. Lỗi clipboard chọn ô và báo copy thủ công, không báo thành công giả. Công cụ admin/staff sao chép cả nội dung có tại T44 ở trên; không API Zalo hoặc gửi tin nhắn.
 
 ## Tin tuyển dụng công khai và nhận hồ sơ
 

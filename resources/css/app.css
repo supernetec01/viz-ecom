@@ -216,3 +216,4 @@
 .moderation-panel table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin-block: 18px; }
 .moderation-panel th, .moderation-panel td { padding: 10px 14px; border-bottom: 1px solid #dce5d5; text-align: left; white-space: nowrap; }
 .moderation-panel > a { text-decoration: underline; text-underline-offset: 3px; }
+.zalo-copy-panel textarea { display: block; width: 100%; min-height: 15rem; margin-block: .75rem; padding: 1rem; border: 1px solid var(--line, #ccd5d1); border-radius: .6rem; font: inherit; line-height: 1.7; resize: vertical; }
