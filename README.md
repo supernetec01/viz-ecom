@@ -332,3 +332,9 @@ Nhánh `codex/t43-job-reports`, [PR #46](https://github.com/supernetec01/viz-eco
 Mở một tin công khai và bấm **Báo cáo tin**: chỉ chọn lý do, không nhập thông tin cá nhân. Local dùng Turnstile thử nghiệm; production cần khóa thật. Admin xem **Báo cáo tin** `/app/bao-cao-tin`, hoặc link **Kiểm duyệt** trong tin/công ty. Gỡ tin chặn công khai/ứng tuyển/employer đọc hồ sơ nhưng giữ quyền và đơn paid. Khôi phục về draft, phải quét/duyệt lại. Khóa công ty thu hồi phiên; mở khóa cần lý do và Authenticator mới. **Thu hồi mọi quyền công ty** là thao tác riêng, phải xem danh sách và không đảo ngược.
 
 `php artisan reports:purge --identifiers` xem trước định danh hết24h; thêm `--force` mới xóa. `php artisan reports:purge` xem trước báo cáo đủ12tháng. Lịch dọn định danh chạy mỗi phút; lịch xóa báo cáo production tắt mặc định và chịu cổng T42. Cần giám sát cron và ẩn IP ở proxy/access logs, không sao lưu ledger tạm. Xem [hướng dẫn vận hành và giới hạn](docs/van-hanh-t43.md), [quyết định](docs/de-xuat-t43.md), [báo cáo kiểm tra](docs/bao-cao-t43.md).
+
+## T44 — sao chép nội dung đăng Zalo
+
+Nhánh `codex/t44-zalo-copy`, từ T43; không có migration mới. Chạy `php artisan config:clear`, `npm run build` và server như trên. Admin/nhân viên phụ trách mở **Tin Tuyển Dụng**, bấm **Sao chép nội dung đăng Zalo** trong bảng hoặc trang xem trước của tin đang nhận hồ sơ. Nội dung có vị trí, công ty, lương, địa chỉ đầy đủ và link `?nguon=zalo`; có thể đổi mã nhóm theo T21 rồi tạo lại nội dung.
+
+Bấm sao chép, sau đó tự dán vào Zalo. Clipboard bị chặn thì copy thủ công từ ô văn bản; không gửi qua API Zalo. Link dùng APP_URL, production cần URL HTTPS đúng; chưa kiểm preview Zalo trên tên miền thật. Kiểm tra JavaScript: `npm run test:clipboard` (Node built-ins, không gói mới). Xem [cách kiểm tra local](docs/van-hanh-t44.md) và [báo cáo T44](docs/bao-cao-t44.md).

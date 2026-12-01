@@ -1,5 +1,13 @@
 # Checklist chuyển từ demo sang triển khai thực tế
 
+## T44 — sao chép nội dung đăng Zalo
+
+- [ ] Build asset mới; APP_URL là HTTPS đúng tên miền, không localhost. Kiểm tin còn nhận hồ sơ có nút trong bảng/trang xem trước và link có mã nguồn đúng.
+- [ ] Thử clipboard thành công và trường hợp trình duyệt không cho phép: có ô copy thủ công, không báo thành công giả. Dán thật vào Zalo trên điện thoại/máy tính và kiểm preview OG/link.
+- [ ] Gỡ/tạm dừng/hết hạn/khóa công ty sau khi đã phát link: trang đích vẫn áp dụng trạng thái mới, không suy ra bài Zalo đã được rút lại. Không tích hợp API hoặc tự gửi tin.
+
+T44 đã có HTTP/Filament tests và test JS giả lập clipboard; chưa kiểm việc dán/preview bằng Zalo thật. Xem [hướng dẫn T44](van-hanh-t44.md).
+
 ## T43 — điều kiện mở báo cáo và kiểm duyệt
 
 - [ ] Migrate000027, config:clear, build assets và restart worker. Khóa JOB_REPORT_HMAC_KEY riêng tối thiểu32 ký tự, không dùng khóa local hoặc commit vào Git.

@@ -15,6 +15,23 @@ for (const section of document.querySelectorAll('[data-job-share]')) {
     });
 }
 
+for (const section of document.querySelectorAll('[data-copy-text]')) {
+    const input = section.querySelector('[data-copy-value]');
+    const button = section.querySelector('[data-copy-text-button]');
+    const status = section.querySelector('[data-copy-status]');
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(input.value);
+            status.textContent = status.dataset.success;
+        } catch {
+            input.focus();
+            input.select();
+            status.textContent = status.dataset.failure;
+        }
+    });
+}
+
 for (const form of document.querySelectorAll('[data-application-form]')) {
     const button = form.querySelector('button[type="submit"]');
     const label = button.textContent;

@@ -14,6 +14,6 @@ class ViewJob extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [JobResource::submissionAction(), EditAction::make()];
+        return [JobResource::submissionAction(), JobResource::zaloAction(), EditAction::make()];
     }
 }

@@ -34,6 +34,12 @@ class JobPolicy
         return $this->decision($this->view($user, $job)->allowed() && ! app(ApplicationRestriction::class)->blocked($job->company_id, $job->id) && $job->fresh()?->status === JobStatus::Draft);
     }
 
+    public function share(User $user, Job $job): Response
+    {
+        return $this->decision($this->view($user, $job)->allowed()
+            && Job::publiclyVisible()->whereKey($job->id)->exists());
+    }
+
     public function replicate(User $user, Job $job): Response
     {
         return $this->decision($this->view($user, $job)->allowed() && ! app(ApplicationRestriction::class)->blocked($job->company_id, $job->id));
