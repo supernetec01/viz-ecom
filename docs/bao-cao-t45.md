@@ -22,12 +22,15 @@ Ngày02/12/2026; nhánh codex/t45-admin-statistics, [PR48](https://github.com/su
 | Khoảng tháng hợp lệ, mặc định VN, zero months | `validates month ranges and renders zero months without inventing old views` |
 | Reload/ngày VN/không identity, bot cấu hình, signed-in/HEAD/trạng thái | JobPageOpenTest: `increments one anonymous daily bucket for reloads without persisting viewer identity`, `excludes configured bots and social preview agents`, `supports a configurable case insensitive bot exclusion list`, `does not count any signed in role`, `does not count redirects missing pages or nonreceiving and removed jobs` |
 | Cache route Laravel và kiểm lại trạng thái | `counts cached Laravel route responses without depending on controller execution or cached eligibility` |
+| Không loại rộng theo tên app trong UA trình duyệt | `does not mistake an app brand in a normal browser agent for its link preview crawler` (3chuỗi browser giả lập); agent ngắn dùng exact/prefix thay vì chuỗi con thương hiệu |
 | Tăng nguyên tử thực đồng thời | JobPageOpenConcurrencyTest: `atomically preserves increments from two real concurrent processes in one daily bucket` (hai worker thật cùng chờ khóa; kết quả40lượt/1bucket) |
 |10.000dòng/index/truy vấn bounded | AdminStatisticsPerformanceTest: `aggregates ten thousand rows per input table with bounded queries and records actual plans` |
 
 Benchmark local PostgreSQL18:10.000rows **mỗi** bảng applications/orders/job_page_opens (30.000tổng), 5queries cho report (gồm2kiểm quyền), khoảng14ms. EXPLAIN ANALYZE ba aggregate khoảng0,45ms/0,04ms/1,30ms; trả1row mỗi aggregate trong fixture chọn1tháng. Có sử dụng applications_company_id_job_id_submitted_at_index/application_statistics_bucket, job_page_opens_viewed_on_index, orders_paid_statistics. Số đo không gồm seed/PHP bootstrap/UI; không là SLA. JSON local/CI .runtime/t45-benchmark.json không chứa PII. CI in kết quả vào logs.
 
 Local `composer test` đầy đủ với PDF_SANDBOX_TESTS=1 và FILE_PROCESSING_TESTS=1: **1459 passed, 5624 assertions, 2 skipped, 367,50giây**, exit0. Hai test symlink có sẵn bị giới hạn quyền Windows; không test T45 nào skip. Pint/Larastan204files và Vite build xanh. Log .runtime/t45-full.log/.runtime/t45-lint.log không commit. CI Ubuntu đúng commit cuối sẽ được ghi ở PR, không dùng kết quả commit chuẩn bị cũ. Migration000028 đã áp dụng vào môi trường local, không migrate:fresh hoặc đổi tài khoản.
+
+Sau lượt kiểm tra đầy đủ: cố định mốc giờ test concurrency sau publication (1test/5assertions xanh), và thu hẹp bộ lọc thương hiệu trong UA để tránh false positive trình duyệt mang tên ứng dụng. Chạy lại đúng phần liên quan JobPageOpenTest: **33passed/68assertions**, gồm8case bổ sung (agent crawler/preview và browser app). Không chạy lại các chức năng không đổi; CI commit cuối chạy toàn bộ với8case mới.
 
 ## Chưa xác minh / giới hạn còn lại
 

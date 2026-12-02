@@ -20,7 +20,17 @@ class CountJobPageOpen
         if (! $request->isMethod('GET') || ! $request->routeIs('jobs.show') || $response->getStatusCode() !== 200 || $request->user() !== null) {
             return $response;
         }
-        $agent = strtolower((string) $request->userAgent());
+        $agent = strtolower(trim((string) $request->userAgent()));
+        foreach (config('statistics.excluded_exact_user_agents', []) as $excluded) {
+            if (is_string($excluded) && $agent === strtolower($excluded)) {
+                return $response;
+            }
+        }
+        foreach (config('statistics.excluded_user_agent_prefixes', []) as $excluded) {
+            if (is_string($excluded) && $excluded !== '' && str_starts_with($agent, strtolower($excluded))) {
+                return $response;
+            }
+        }
         foreach (config('statistics.excluded_user_agents', []) as $excluded) {
             if (is_string($excluded) && $excluded !== '' && str_contains($agent, strtolower($excluded))) {
                 return $response;
