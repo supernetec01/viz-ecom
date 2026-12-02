@@ -1,21 +1,9 @@
-# T45 — ba quy tắc thống kê cần chốt
+# T45 — quy tắc thống kê đã duyệt ngày02/12/2026
 
-T45 có bốn chỉ số: lượt xem tin, số hồ sơ, doanh thu và nguồn ứng viên; phải kiểm đúng số và hiệu năng với10.000dòng. Chỉ admin active, không làm dashboard nhà tuyển dụng T47.
+Thay toàn bộ đề xuất cũ chờ trả lời. Thực hiện trên codex/t45-admin-statistics, PR48 từ T44, không merge hoặc làm T46 trước báo cáo.
 
-Đã đọc thiết kế mục3–6 và các điểm tích hợp. Chưa có bộ đếm lượt xem. Hồ sơ đã xóa T42 chỉ còn application_statistics theo tháng/công ty/tin/trạng thái/nhóm nguồn đóng. Đơn có amount/status/confirmed_at, gồm quyền hồ sơ và boost. Tài liệu chưa định nghĩa đủ ba cách tính dưới đây; chưa được coi các đề xuất là đã duyệt.
+1. **Lượt mở trang (gồm tải lại):** mỗi GET200 trang chi tiết tin published còn nhận hồ sơ tăng1, reload tính thêm. Không HEAD, redirect,404, preview quản trị, tin paused/expired/closed/bị gỡ hoặc lượt của tài khoản đăng nhập bất kỳ vai trò. Loại bot/link preview bằng danh sách User-Agent cấu hình được (Googlebot/Zalo/Facebook và tương tự). Chỉ upsert nguyên tử một dòng (job_id,ngày VN), không lưu IP/cookie/định danh người xem. Không gọi unique visitors hoặc suy ra lượt cũ.
+2. **Hồ sơ:** theo submitted_at/tháng VN; tổng rows còn DB (gồm soft-deleted/chờ xóa) và application_statistics T42 trong cùng snapshot. T42 cộng thống kê+xóa rows cùng transaction; mỗi hồ sơ chỉ nằm một bên. Trạng thái đã xóa dùng trạng thái cuối lưu trong stats. Giữ nhóm nguồn T42 direct/zalo/facebook/other; mã nhóm tùy chỉnh hiện thuộc other. Không danh tính/ULID/nguồn tự nhập trong kết quả. Test tổng/trạng thái/nguồn bất biến trước/sau lệnh xóa T42.
+3. **Doanh thu:** SUM(amount) paid theo confirmed_at/tháng VN, tách quyền hồ sơ và boost. Pending/cancelled không tính; gia hạn là đơn riêng. Đơn tặng/dùng thử0đ đếm số riêng, không tăng tiền. Grant revoked/tin gỡ/công ty khóa/xóa mềm không giảm paid; nhãn “Chưa trừ hoàn tiền ngoài hệ thống”. Số nguyên đồng, không float. Chỉ admin active,403 cho staff/employer kể cả Livewire trực tiếp.
 
-## Câu 1 — lượt xem
-
-Đề xuất mỗi GET trả200 cho trang chi tiết published còn nhận hồ sơ tính1lượt, tải lại cũng tính. Không tính danh sách, preview quản trị,301/404,HEAD hoặc paused/expired/closed. Chỉ tổng theo ngày Việt Nam và tin; không IP/cookie/định danh. Đây là lượt mở trang, không unique visitors, chưa lọc bot. Đếm từ ngày triển khai, không backfill lượt cũ không có dữ liệu.
-
-## Câu 2 — hồ sơ và nguồn
-
-Đề xuất theo tháng Việt Nam, cộng hồ sơ còn DB (gồm soft-deleted/chờ xóa quá hạn; chỉ aggregate qua ApplicationPolicy) và application_statistics của T42. Dùng một snapshot nhất quán để lịch chuyển rows sang stats không làm đếm trùng/sót. Không đọc/trả danh tính, liên hệ, ULID hoặc nguồn tự nhập.
-
-Nguồn dùng đúng ApplicationRetention::source hiện có: direct/zalo/facebook/other; chỉ khớp chính xác ba mã đầu, còn lại other. Mã zalo_nhom_1 hiện thuộc other. Không tự đổi bộ phân nhóm T42 hoặc dữ liệu lịch sử đã gộp. Nếu cần thống kê riêng nhóm Zalo phải chốt cách làm khác và giới hạn dữ liệu cũ không thể suy ra.
-
-## Câu 3 — doanh thu
-
-Đề xuất SUM(amount) đơn status=paid theo confirmed_at, tách access_grant/job_boost; pending/cancelled không tính, đơn0đ không tăng tiền. Grants revoked/tin gỡ/công ty khóa hoặc soft-deleted không làm giảm khoản đã xác nhận. Không tự khấu trừ hoàn tiền ngoài hệ thống. Bộ lọc tháng Việt Nam, mặc định tháng hiện tại.
-
-Đây là quy tắc số tiền/phạm vi hồ sơ nên theo AGENTS.md cần hỏi, không tự quyết. Trong lúc chờ chỉ làm Gate/StatisticsPolicy và test403 với route chỉ được đăng ký bởi test; chưa có trang thật, counter hoặc migration. Nhánh codex/t45-admin-statistics từ T44, chưa hoàn tất T45.
+Lọc khoảng tháng VN, mặc định tháng hiện tại; chỉ mục phù hợp và dữ liệu mẫu cố định/ngày biên, kiểm10.000dòng. Middleware đếm độc lập controller để cache response trong Laravel vẫn đi qua bộ đếm. Cache CDN/proxy trả trang mà không gọi Laravel cần đổi cách ghi nhận tại edge/endpoint không cache trước khi bật; không thể chứng minh lượt đó bằng counter PHP. Giữ no-store hiện có, không tự bật cache hoặc thêm tracking/beacon.

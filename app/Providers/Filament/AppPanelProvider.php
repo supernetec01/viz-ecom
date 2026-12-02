@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\LocalAvatarProvider;
+use App\Filament\Pages\AdminStatisticsPage;
 use App\Filament\Widgets\FileReviewStats;
 use App\Http\Controllers\AuthController;
 use App\Http\Middleware\EnsureActiveAccount;
@@ -33,7 +34,7 @@ class AppPanelProvider extends PanelProvider
             ->userMenuItems(['security' => Action::make('security')->label(__('ui.security'))->url(fn () => route('security'))])
             ->defaultAvatarProvider(LocalAvatarProvider::class)
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn () => view('filament.livewire-scripts'))
-            ->pages([Dashboard::class])
+            ->pages([Dashboard::class, AdminStatisticsPage::class])
             ->widgets([FileReviewStats::class])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->middleware([

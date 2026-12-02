@@ -14,6 +14,7 @@ use App\Support\ApplicationRetention;
 use App\Support\FileReadiness;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -21,6 +22,22 @@ use Illuminate\Validation\ValidationException;
 
 class ApplicationPolicy
 {
+    /** Anonymous aggregates only, including soft-deleted/retention-pending rows; no identity projection. */
+    public function statistics(User $actor, CarbonImmutable $from, CarbonImmutable $until): Collection
+    {
+        Gate::forUser($actor)->authorize('viewAdminStatistics');
+        $source = app(ApplicationRetention::class)->sourceSql();
+        $live = DB::table('applications')->where('submitted_at', '>=', $from->utc())->where('submitted_at', '<', $until->utc())
+            ->selectRaw("date_trunc('month', submitted_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS month, status, {$source} AS source_group, count(*)::bigint AS total")
+            ->groupByRaw('1,2,3');
+        $archived = DB::table('application_statistics')->where('submitted_month', '>=', $from->toDateString())->where('submitted_month', '<', $until->toDateString())
+            ->selectRaw('submitted_month AS month, status, source_group, total');
+
+        // One SQL statement: one MVCC snapshot even while T42 atomically moves records.
+        return DB::query()->fromSub($live->unionAll($archived), 'buckets')
+            ->selectRaw('month, status, source_group, sum(total)::text AS total')->groupBy('month', 'status', 'source_group')->get();
+    }
+
     public function viewAny(?User $actor): bool
     {
         return $this->activeActor($actor)?->role === Role::Employer;

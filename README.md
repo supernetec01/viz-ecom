@@ -338,3 +338,11 @@ Mở một tin công khai và bấm **Báo cáo tin**: chỉ chọn lý do, khô
 Nhánh `codex/t44-zalo-copy`, từ T43; không có migration mới. Chạy `php artisan config:clear`, `npm run build` và server như trên. Admin/nhân viên phụ trách mở **Tin Tuyển Dụng**, bấm **Sao chép nội dung đăng Zalo** trong bảng hoặc trang xem trước của tin đang nhận hồ sơ. Nội dung có vị trí, công ty, lương, địa chỉ đầy đủ và link `?nguon=zalo`; có thể đổi mã nhóm theo T21 rồi tạo lại nội dung.
 
 Bấm sao chép, sau đó tự dán vào Zalo. Clipboard bị chặn thì copy thủ công từ ô văn bản; không gửi qua API Zalo. Link dùng APP_URL, production cần URL HTTPS đúng; chưa kiểm preview Zalo trên tên miền thật. Kiểm tra JavaScript: `npm run test:clipboard` (Node built-ins, không gói mới). Xem [cách kiểm tra local](docs/van-hanh-t44.md) và [báo cáo T44](docs/bao-cao-t44.md).
+
+## T45 — thống kê admin
+
+Nhánh `codex/t45-admin-statistics`, [PR #48](https://github.com/supernetec01/viz-ecom/pull/48), chưa merge main. Chạy `php artisan migrate` (migration mới000028), `php artisan config:clear`, `npm run build`; không migrate:fresh DB đang dùng. Admin vào **Thống kê** `/app/thong-ke`, chọn khoảng tháng Việt Nam rồi **Xem thống kê**. Staff/employer không truy cập được, kể cả gọi Livewire trực tiếp.
+
+Trang có lượt mở trang (gồm tải lại), số hồ sơ, nguồn/trạng thái, doanh thu paid tách quyền hồ sơ/boost và số đơn tặng/thử0đ. Hồ sơ đã xóa T42 vẫn nằm trong tổng ẩn danh. Doanh thu dùng số nguyên đồng, nhãn **Chưa trừ hoàn tiền ngoài hệ thống**. Không có dữ liệu cá nhân ứng viên.
+
+Bộ đếm chỉ guest GET200 tin còn nhận, loại bot/preview/HEAD và tài khoản đăng nhập; danh sách User-Agent chỉnh tại config/statistics.php. Bắt đầu đo từ deploy, không có lượt cũ. Cache route trong Laravel vẫn được đếm khi nằm bên trong middleware và giữ session/auth; CDN/proxy trả trang không gọi Laravel cần thiết kế điểm đếm khác trước khi bật. Hiện giữ no-store. Xem [vận hành và giới hạn](docs/van-hanh-t45.md), [quy tắc đã duyệt](docs/de-xuat-t45.md), [báo cáo kiểm tra](docs/bao-cao-t45.md).
