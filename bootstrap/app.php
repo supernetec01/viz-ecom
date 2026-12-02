@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CountJobPageOpen;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureEmployerSession;
 use App\Http\Middleware\EnsurePrivilegedMfa;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trimStrings(except: ['nguon']);
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(CountJobPageOpen::class);
         $middleware->append(RequireHttps::class);
         $middleware->web(append: ['throttle:web', EnsureActiveAccount::class, EnsureEmployerSession::class, EnsurePrivilegedMfa::class]);
         $middleware->redirectGuestsTo('/app/login');

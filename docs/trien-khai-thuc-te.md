@@ -1,5 +1,16 @@
 # Checklist chuyển từ demo sang triển khai thực tế
 
+## T45 — thống kê admin
+
+- [ ] Migrate000028 và build entry statistics.css trước mở traffic; restart PHP/worker theo cách deploy. Không mất counter qua rollback; down có dữ liệu phải dừng bảo toàn lịch sử.
+- [ ] Admin xem `/app/thong-ke`, khoảng tháng theo VN; staff/employer/Livewire giả bị403. Kiểm tháng biên, gift/trial0đ, paid và tổng hồ sơ trước/sau purge.
+- [ ] Counter bắt đầu từ deploy, không backfill tưởng tượng. Danh sách bot/preview User-Agent được xem xét theo traffic thật; không coi lọc chuỗi UA là nhận dạng bot tuyệt đối.
+- [ ] Theo dõi cảnh báo job_page_open_failed/counter_unavailable. Lỗi counter không chặn trang nhưng mất lượt của lần ghi lỗi, không tự bù.
+- [ ] Giữ no-store trang tin. Nếu bật cache Laravel phải giữ middleware đếm ngoài cache, session/auth vẫn chạy, và test cache/bot/đăng nhập/trạng thái lại. Nếu CDN/proxy bypass PHP thì **chưa được bật với cách đếm hiện tại**: cần thiết kế edge hook/endpoint không cache và chốt cách đếm trước.
+- [ ] Đối chiếu benchmark trên hạ tầng thật và dữ liệu lớn hơn: test hiện có10.000rows mỗi bảng chính, 5queries, EXPLAIN index. Không suy local/CI là SLA production. Không hiển thị doanh thu như đã trừ hoàn tiền/thuế/phí.
+
+T45 không tạo báo cáo employer T47 hoặc tự bật retention/PDF production. Xem [vận hành T45](van-hanh-t45.md).
+
 ## T44 — sao chép nội dung đăng Zalo
 
 - [ ] Build asset mới; APP_URL là HTTPS đúng tên miền, không localhost. Kiểm tin còn nhận hồ sơ có nút trong bảng/trang xem trước và link có mã nguồn đúng.

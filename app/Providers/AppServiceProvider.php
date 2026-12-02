@@ -6,6 +6,7 @@ use App\Contracts\PreviewConverter;
 use App\Contracts\VirusScanner;
 use App\Events\FileProcessingRetryRequested;
 use App\Models\User;
+use App\Policies\StatisticsPolicy;
 use App\Services\ContentScanner;
 use App\Services\DocumentSandbox;
 use App\Services\EmployerSessions;
@@ -18,6 +19,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -40,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('viewAdminStatistics', [StatisticsPolicy::class, 'view']);
         app('session')->extend('database', fn ($app) => new ReportPrivateSessionHandler(
             $app['db']->connection(config('session.connection')), config('session.table'), config('session.lifetime'), $app));
         Event::listen(FileProcessingRetryRequested::class, function (FileProcessingRetryRequested $event): void {

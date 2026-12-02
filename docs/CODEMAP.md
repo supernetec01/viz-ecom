@@ -1,5 +1,14 @@
 # CODEMAP — điểm tích hợp nghiệp vụ
 
+## T45 — thống kê admin và lượt mở
+
+- `StatisticsPolicy` / Gate `viewAdminStatistics` kiểm DB fresh admin active. `AdminStatisticsPage` `/app/thong-ke` nằm trong menu Filament, canAccess/mount/hydrate/render/service đều kiểm quyền. Dữ liệu tổng hợp chỉ dùng view data, không public property; tháng đã áp dụng Locked, tháng nhập chỉ áp dụng sau validation. Không xây dashboard employer T47.
+- `AdminStatistics::report` trả các bucket tháng, tổng, trạng thái và nguồn đóng; không record ứng viên/ULID/contact. `ApplicationPolicy::statistics` là điểm duy nhất đọc applications, UNION ALL rows COUNT/GROUP BY với application_statistics trong **một statement/snapshot**. Không lọc soft delete/hạn lưu khỏi aggregate; đọc chi tiết vẫn giữ chặn T42. T42 di chuyển record và stats atomic nên không trùng/sót. `ApplicationRetention` giữ nguồn chuẩn duy nhất cho PHP và SQL, mã nhóm tùy chỉnh thuộc other.
+- Orders paid lọc confirmed_at UTC từ biên tháng VN, SUM(bigint) PostgreSQL trả numeric string. `Dong::add/format` cộng/định dạng chuỗi số nguyên không float, gồm tổng vượt PHP_INT_MAX; gift/trial đếm riêng. Không join grants/jobs/companies nên revoke/softdelete không làm mất doanh thu hoặc nhân dòng. Không tự tính hoàn tiền ngoài hệ thống.
+- `CountJobPageOpen` là middleware global bao ngoài route middleware: sau response chỉ GET200 jobs.show/guest/UA không thuộc danh sách. Truy vấn `Job::publiclyVisible()` fresh rồi INSERT SELECT ON CONFLICT total+1. Không phụ thuộc controller chạy, marker HTML hoặc cookie tracking. Cache Laravel **bên trong** middleware vẫn đếm; CDN/proxy bypass PHP cần thiết kế edge/endpoint khác trước khi bật. Log lỗi chỉ code generic, lỗi counter không chặn trang công khai.
+- Migration mới000028: job_page_opens khóa(job_id,viewed_on), index viewed_on; partial covering index orders_paid_statistics trên confirmed_at. Tận dụng applications submitted_at/retention và application_statistics_bucket. Down từ chối mất counter có dữ liệu. Không sửa migration cũ.
+- `StatisticsMonths` chuyển khoảng tháng VN sang [UTC start, UTC next-month); mặc định hiện tại, tối đa120tháng cấu hình được. `statistics.css` entry riêng, không nới CSP hoặc thêm thư viện. Benchmark test10.000dòng/bảng, EXPLAIN ANALYZE timings/index names ghi .runtime/t45-benchmark.json và CI logs.
+
 ## T44 — nội dung đăng Zalo trong quản trị
 
 - `JobPolicy::share` dùng lại quyền view (admin active hoặc staff đang phụ trách) và scope `Job::publiclyVisible()` hiện tại. Không tạo nội dung cho draft/pending/paused/expired/closed, tin hết hạn/bị gỡ/công ty bị khóa/chưa xác minh/xóa mềm. URL trực tiếp kiểm lại quyền, không chỉ ẩn nút.

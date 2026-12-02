@@ -1,0 +1,12 @@
+.admin-statistics { display: grid; gap: 1.5rem; }
+.admin-statistics p { margin-block: .6rem; font-size: .875rem; opacity: .8; }
+.statistics-filters { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+.statistics-filters label { display: grid; gap: .4rem; font-size: .875rem; font-weight: 600; }
+.statistics-filters input { padding: .65rem; border: 1px solid #94a3b8; border-radius: .5rem; color: inherit; background: transparent; }
+.statistics-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+.statistics-number { display: block; margin-block: .6rem; font-size: 1.6rem; overflow-wrap: anywhere; }
+.statistics-breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.statistics-table-scroll { overflow-x: auto; }
+.admin-statistics table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.admin-statistics th, .admin-statistics td { padding: .8rem .6rem; text-align: left; border-bottom: 1px solid #94a3b840; white-space: nowrap; }
+.admin-statistics tbody th { font-weight: 500; }

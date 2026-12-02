@@ -150,6 +150,8 @@ it('accepts the maximum file size and all documented application and scan status
 
 it('can roll back and reapply only the new storage migration without losing existing company or job records', function () {
     $job = managedJob(jobManager());
+    $statisticsSchema = require database_path('migrations/2026_12_02_000028_add_admin_statistics.php');
+    $statisticsSchema->down();
     $reportSchema = require database_path('migrations/2026_11_30_000027_add_job_reports_and_moderation.php');
     $reportSchema->down();
     $maintenance = require database_path('migrations/2026_11_30_000026_add_nightly_maintenance.php');
@@ -186,6 +188,7 @@ it('can roll back and reapply only the new storage migration without losing exis
     $boostSchema->up();
     $maintenance->up();
     $reportSchema->up();
+    $statisticsSchema->up();
     DB::table('applications')->insert(applicationStorageRow($job));
     expect(DB::table('applications')->count())->toBe(1);
 });

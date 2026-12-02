@@ -253,12 +253,15 @@ it('does not starve later recipients behind already delivered reminders in a bou
 
 it('round trips the new schema without losing existing data and refuses dropping maintenance history', function () {
     $f = grantReminderFixture();
+    $statisticsSchema = require database_path('migrations/2026_12_02_000028_add_admin_statistics.php');
+    $statisticsSchema->down();
     $reportSchema = require database_path('migrations/2026_11_30_000027_add_job_reports_and_moderation.php');
     $reportSchema->down();
     $migration = require database_path('migrations/2026_11_30_000026_add_nightly_maintenance.php');
     $migration->down();
     $migration->up();
     $reportSchema->up();
+    $statisticsSchema->up();
     expect($f['grant']->fresh()->isEffective())->toBeTrue();
     expect(DB::table('applications')->where('id', $f['applicationId'])->exists())->toBeTrue();
     app(GrantReminders::class)->run(true, 50);

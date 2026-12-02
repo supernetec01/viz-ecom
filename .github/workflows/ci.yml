@@ -71,4 +71,7 @@ jobs:
       - name: Run Pest on PostgreSQL
         run: composer test
       - name: Check Pint and Larastan
+        # Keep the benchmark in logs; it contains only timings/counts/index names.
         run: composer lint
+      - name: Report T45 aggregate query benchmark
+        run: cat .runtime/t45-benchmark.json

@@ -1,0 +1,9 @@
+# T45 — quy tắc thống kê đã duyệt ngày02/12/2026
+
+Thay toàn bộ đề xuất cũ chờ trả lời. Thực hiện trên codex/t45-admin-statistics, PR48 từ T44, không merge hoặc làm T46 trước báo cáo.
+
+1. **Lượt mở trang (gồm tải lại):** mỗi GET200 trang chi tiết tin published còn nhận hồ sơ tăng1, reload tính thêm. Không HEAD, redirect,404, preview quản trị, tin paused/expired/closed/bị gỡ hoặc lượt của tài khoản đăng nhập bất kỳ vai trò. Loại bot/link preview bằng danh sách User-Agent cấu hình được (Googlebot/Zalo/Facebook và tương tự). Chỉ upsert nguyên tử một dòng (job_id,ngày VN), không lưu IP/cookie/định danh người xem. Không gọi unique visitors hoặc suy ra lượt cũ.
+2. **Hồ sơ:** theo submitted_at/tháng VN; tổng rows còn DB (gồm soft-deleted/chờ xóa) và application_statistics T42 trong cùng snapshot. T42 cộng thống kê+xóa rows cùng transaction; mỗi hồ sơ chỉ nằm một bên. Trạng thái đã xóa dùng trạng thái cuối lưu trong stats. Giữ nhóm nguồn T42 direct/zalo/facebook/other; mã nhóm tùy chỉnh hiện thuộc other. Không danh tính/ULID/nguồn tự nhập trong kết quả. Test tổng/trạng thái/nguồn bất biến trước/sau lệnh xóa T42.
+3. **Doanh thu:** SUM(amount) paid theo confirmed_at/tháng VN, tách quyền hồ sơ và boost. Pending/cancelled không tính; gia hạn là đơn riêng. Đơn tặng/dùng thử0đ đếm số riêng, không tăng tiền. Grant revoked/tin gỡ/công ty khóa/xóa mềm không giảm paid; nhãn “Chưa trừ hoàn tiền ngoài hệ thống”. Số nguyên đồng, không float. Chỉ admin active,403 cho staff/employer kể cả Livewire trực tiếp.
+
+Lọc khoảng tháng VN, mặc định tháng hiện tại; chỉ mục phù hợp và dữ liệu mẫu cố định/ngày biên, kiểm10.000dòng. Middleware đếm độc lập controller để cache response trong Laravel vẫn đi qua bộ đếm. Cache CDN/proxy trả trang mà không gọi Laravel cần đổi cách ghi nhận tại edge/endpoint không cache trước khi bật; không thể chứng minh lượt đó bằng counter PHP. Giữ no-store hiện có, không tự bật cache hoặc thêm tracking/beacon.

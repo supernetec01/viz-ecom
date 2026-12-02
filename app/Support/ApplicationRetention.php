@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ApplicationRetention
 {
+    public const SOURCE_GROUPS = ['direct', 'zalo', 'facebook', 'other'];
+
+    private const KNOWN_SOURCES = ['direct', 'zalo', 'facebook'];
+
     public const DEADLINE_SQL = "((applications.submitted_at AT TIME ZONE 'Asia/Ho_Chi_Minh') + INTERVAL '6 months') AT TIME ZONE 'Asia/Ho_Chi_Minh'";
 
     public function deadline(CarbonImmutable $submitted): CarbonImmutable
@@ -29,6 +33,11 @@ class ApplicationRetention
 
     public function source(?string $value): string
     {
-        return in_array($value, ['zalo', 'facebook', 'direct'], true) ? $value : 'other';
+        return in_array($value, self::KNOWN_SOURCES, true) ? $value : 'other';
+    }
+
+    public function sourceSql(): string
+    {
+        return "CASE WHEN source IN ('".implode("','", self::KNOWN_SOURCES)."') THEN source ELSE 'other' END";
     }
 }
