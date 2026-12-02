@@ -43,6 +43,11 @@ class ApplicationPolicy
         return $this->activeActor($actor)?->role === Role::Employer;
     }
 
+    public function manageLegalDeletions(?User $actor): bool
+    {
+        return $this->activeActor($actor)?->role === Role::Admin;
+    }
+
     private function summaryNameExpression(): string
     {
         return "replace(application_summary_name(applications.full_name), '[contact]', ?)";
