@@ -18,8 +18,6 @@ it('atomically preserves increments from two real concurrent processes in one da
     $locationExisted = $probe->table('locations')->where('code', '01')->exists();
     $processes = [];
     $f = null;
-    $at = CarbonImmutable::now('UTC');
-    $day = $at->setTimezone('Asia/Ho_Chi_Minh')->toDateString();
     try {
         config(['database.default' => 'statistics_committed']);
         $f = $probe->transaction(function () {
@@ -29,6 +27,9 @@ it('atomically preserves increments from two real concurrent processes in one da
             return $fixture;
         });
         config(['database.default' => $default]);
+        // Capture after publication so a second-boundary during setup cannot make the worker see a future job.
+        $at = CarbonImmutable::now('UTC');
+        $day = $at->setTimezone('Asia/Ho_Chi_Minh')->toDateString();
         $probe->table('job_page_opens')->insert(['job_id' => $f['job']->id, 'viewed_on' => $day, 'total' => 0]);
         $probe->beginTransaction();
         $probe->table('job_page_opens')->where('job_id', $f['job']->id)->lockForUpdate()->first();
