@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\Application;
 use App\Models\CandidateFile;
+use App\Models\User;
 use App\Policies\ApplicationPolicy;
 use App\Support\ApplicationRetention;
 use App\Support\MaintenanceDeletion;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
@@ -36,80 +39,17 @@ class PurgeExpiredApplications
 
                 continue;
             }
-            $leases = [];
             try {
-                $context = $this->policy->retentionDue()->whereKey($id)->first();
-                if (! $context) {
-                    continue;
+                if ($this->erase($id, null, $deadline)) {
+                    $result['deleted']++;
+                } else {
+                    $result['skipped']++;
                 }
-                $fileIds = array_values(array_unique(array_filter([$context->cv_file_id, $context->portfolio_file_id])));
-                sort($fileIds);
-                foreach (CandidateFile::query()->whereIn('id', $fileIds)->orderBy('id')->get(['id', 'path']) as $file) {
-                    $lease = CandidateFileLease::acquire('candidate:'.$file->path, false);
-                    if (! $lease) {
-                        throw new RuntimeException('file_busy');
-                    }
-                    $leases[] = $lease;
-                }
-                DB::transaction(function () use ($id, $fileIds, &$leases, $deadline): void {
-                    $remaining = max(1, (int) ceil(($deadline - microtime(true)) * 1000));
-                    DB::select("SELECT set_config('statement_timeout', ?, true), set_config('lock_timeout', '1000ms', true)", [$remaining.'ms']);
-                    $application = $this->policy->retentionDue()->whereKey($id)->lockForUpdate()->first();
-                    if (! $application) {
-                        return;
-                    }
-                    $metadata = CandidateFile::query()->whereIn('id', $fileIds)->orderBy('id')->lockForUpdate()->get(['id', 'path', 'preview_path']);
-                    if ($metadata->count() !== count($fileIds)) {
-                        throw new RuntimeException('metadata_missing');
-                    }
-                    $paths = [];
-                    foreach ($metadata as $file) {
-                        if ($this->policy->sharedFile($file->id, $id)) {
-                            throw new RuntimeException('file_shared');
-                        }
-                        $paths += $this->files->paths($application, $file);
-                    }
-                    foreach ($paths as $relative => $absolute) {
-                        if (microtime(true) >= $deadline) {
-                            throw new RuntimeException('time_budget');
-                        }
-                        // Original paths are already held, flock is not reentrant across handles.
-                        $original = $metadata->contains(fn (CandidateFile $file) => $file->path === $relative);
-                        if (! $original) {
-                            $lease = CandidateFileLease::acquire('candidate:'.$relative, false);
-                            if (! $lease) {
-                                throw new RuntimeException('file_busy');
-                            }
-                            $leases[] = $lease;
-                        }
-                        if (DB::table('files')->whereNotIn('id', $fileIds)->where(fn ($q) => $q->where('path', $relative)->orWhere('preview_path', $relative))->exists()) {
-                            throw new RuntimeException('file_shared');
-                        }
-                        $this->files->delete($relative);
-                    }
-                    if (microtime(true) >= $deadline) {
-                        throw new RuntimeException('time_budget');
-                    }
-                    $bucket = ['submitted_month' => CarbonImmutable::parse($application->submitted_at)->setTimezone('Asia/Ho_Chi_Minh')->startOfMonth()->toDateString(),
-                        'company_id' => $application->company_id, 'job_id' => $application->job_id, 'status' => $application->status,
-                        'source_group' => app(ApplicationRetention::class)->source($application->source)];
-                    DB::table('application_statistics')->insertOrIgnore($bucket + ['total' => 0]);
-                    DB::table('application_statistics')->where($bucket)->increment('total');
-                    app(RecordAudit::class)->retentionDeleted($id, $application->company_id);
-                    DB::table('retention_deletions')->where('application_id', $id)->delete();
-                    $this->policy->deleteRetainedRecord($id);
-                    DB::table('files')->whereIn('id', $fileIds)->delete();
-                }, 3);
-                $result['deleted']++;
             } catch (Throwable $exception) {
                 $result['failed']++;
-                $known = ['file_busy', 'file_delete_failed', 'unsafe_path', 'storage_unavailable', 'file_shared', 'metadata_missing', 'time_budget'];
+                $known = ['file_busy', 'file_delete_failed', 'unsafe_path', 'storage_unavailable', 'file_shared', 'metadata_missing', 'metadata_changed', 'time_budget'];
                 $code = in_array($exception->getMessage(), $known, true) ? $exception->getMessage() : 'deletion_failed';
                 $this->failed($id, $code);
-            } finally {
-                foreach ($leases as $lease) {
-                    $lease->release();
-                }
             }
         }
 
@@ -117,6 +57,136 @@ class PurgeExpiredApplications
         $result['manual_review'] = DB::table('retention_deletions')->where('manual_review', true)->count();
 
         return $result;
+    }
+
+    /** One physical erasure path for both T42 retention and approved T46 requests. */
+    public function erase(string $id, ?string $legalRequest = null, ?float $deadline = null): bool
+    {
+        abort_unless(app()->runningInConsole(), 403);
+        $deadline ??= microtime(true) + 60;
+        $context = $this->deletionScope($legalRequest)->whereKey($id)->first();
+        if (! $context) {
+            return false;
+        }
+        $fileIds = $this->fileIds($context);
+        $leases = [];
+        try {
+            foreach (CandidateFile::query()->whereIn('id', $fileIds)->orderBy('id')->get(['id', 'path']) as $file) {
+                $lease = CandidateFileLease::acquire('candidate:'.$file->path, false);
+                if (! $lease) {
+                    throw new RuntimeException('file_busy');
+                }
+                $leases[] = $lease;
+            }
+
+            return DB::transaction(function () use ($id, $fileIds, &$leases, $deadline, $legalRequest): bool {
+                $remaining = max(1, (int) ceil(($deadline - microtime(true)) * 1000));
+                DB::select("SELECT set_config('statement_timeout', ?, true), set_config('lock_timeout', '1000ms', true)", [$remaining.'ms']);
+                $actor = $legal = null;
+                if ($legalRequest !== null) {
+                    $legal = DB::table('legal_deletion_requests')->where('id', $legalRequest)->first();
+                    $actor = $legal ? User::whereKey($legal->actor_id)->sharedLock()->first() : null;
+                    if (! $actor || ! $this->policy->manageLegalDeletions($actor)) {
+                        throw new RuntimeException('legal_actor_unavailable');
+                    }
+                }
+                $application = $this->deletionScope($legalRequest)->whereKey($id)->lockForUpdate()->first();
+                if (! $application) {
+                    return false;
+                }
+                if ($legalRequest !== null) {
+                    $legal = DB::table('legal_deletion_requests')->where('id', $legalRequest)->lockForUpdate()->first();
+                    if (! $legal || $legal->status !== 'processing' || $legal->actor_id !== $actor->id) {
+                        throw new RuntimeException('legal_actor_unavailable');
+                    }
+                }
+                $freshIds = $this->fileIds($application);
+                if ($freshIds !== $fileIds) {
+                    throw new RuntimeException('metadata_changed');
+                }
+                $metadata = CandidateFile::query()->whereIn('id', $fileIds)->orderBy('id')->lockForUpdate()->get(['id', 'path', 'preview_path']);
+                if ($metadata->count() !== count($fileIds)) {
+                    throw new RuntimeException('metadata_missing');
+                }
+                $paths = $this->files->applicationPaths($application);
+                foreach ($metadata as $file) {
+                    if ($this->policy->sharedFile($file->id, $id)) {
+                        throw new RuntimeException('file_shared');
+                    }
+                    $paths += $this->files->paths($application, $file);
+                }
+                foreach ($paths as $relative => $absolute) {
+                    if (microtime(true) >= $deadline) {
+                        throw new RuntimeException('time_budget');
+                    }
+                    // Original paths are already held, flock is not reentrant across handles.
+                    $original = $metadata->contains(fn (CandidateFile $file) => $file->path === $relative);
+                    if (! $original) {
+                        $lease = CandidateFileLease::acquire('candidate:'.$relative, false);
+                        if (! $lease) {
+                            throw new RuntimeException('file_busy');
+                        }
+                        $leases[] = $lease;
+                    }
+                    if (DB::table('files')->whereNotIn('id', $fileIds)->where(fn ($q) => $q->where('path', $relative)->orWhere('preview_path', $relative))->exists()) {
+                        throw new RuntimeException('file_shared');
+                    }
+                    $this->files->delete($relative);
+                }
+                if (microtime(true) >= $deadline) {
+                    throw new RuntimeException('time_budget');
+                }
+                if ($this->files->applicationPaths($application) !== []) {
+                    throw new RuntimeException('metadata_changed');
+                }
+                $bucket = ['submitted_month' => CarbonImmutable::parse($application->submitted_at)->setTimezone('Asia/Ho_Chi_Minh')->startOfMonth()->toDateString(),
+                    'company_id' => $application->company_id, 'job_id' => $application->job_id, 'status' => $application->status,
+                    'source_group' => app(ApplicationRetention::class)->source($application->source)];
+                DB::table('application_statistics')->insertOrIgnore($bucket + ['total' => 0]);
+                DB::table('application_statistics')->where($bucket)->increment('total');
+                if ($legalRequest === null) {
+                    app(RecordAudit::class)->retentionDeleted($id, $application->company_id);
+                } else {
+                    app(RecordAudit::class)->legalDeletion($actor, $id, $legal->basis, $legal->external_ticket, 'completed');
+                }
+                DB::table('retention_deletions')->where('application_id', $id)->delete();
+                if ($legalRequest === null) {
+                    $this->policy->deleteRetainedRecord($id);
+                } else {
+                    $this->policy->deleteLegalRecord($id, $legalRequest);
+                }
+                DB::table('files')->whereIn('id', $fileIds)->delete();
+
+                return true;
+            }, 3);
+        } finally {
+            foreach ($leases as $lease) {
+                $lease->release();
+            }
+        }
+    }
+
+    /** @return Builder<Application> */
+    private function deletionScope(?string $legalRequest): Builder
+    {
+        return $legalRequest === null ? $this->policy->retentionDue() : $this->policy->legalDeletionData($legalRequest);
+    }
+
+    private function fileIds(Application $application): array
+    {
+        $ids = array_filter([$application->cv_file_id, $application->portfolio_file_id]);
+        $scoped = CandidateFile::query()->where(function ($query) use ($application): void {
+            foreach ($this->files->prefixes($application) as $prefix) {
+                $query->orWhere('path', 'like', $prefix.'%');
+            }
+        })->limit(1001)->pluck('id')->all();
+        if (count($scoped) > 1000) {
+            throw new RuntimeException('metadata_changed');
+        }
+        $ids = array_values(array_unique(array_merge($ids, $scoped)));
+        sort($ids);
+
+        return $ids;
     }
 
     private function claim(string $id): bool

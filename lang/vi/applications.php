@@ -50,7 +50,7 @@ return [
     'policy' => 'Chính sách dữ liệu ứng tuyển',
     'policy_purpose' => 'Hồ sơ gồm thông tin bạn nhập và file tùy chọn, được sử dụng cho việc tuyển dụng của công ty trên tin.',
     'policy_access' => 'Admin, nhân viên phụ trách và tài khoản nhà tuyển dụng có quyền xem còn hiệu lực có thể xem thông tin liên hệ, CV và portfolio. Nhà tuyển dụng chưa mua quyền chỉ thấy thông tin tóm tắt.',
-    'policy_retention' => 'Thông tin cá nhân và file được lưu tối đa 6 tháng kể từ ngày nộp, sau đó xóa và chỉ giữ thống kê không định danh. Ứng viên không có chức năng tự xóa; admin xử lý yêu cầu pháp lý hợp lệ.',
+    'policy_retention' => 'Thông tin cá nhân và file được lưu tối đa 6 tháng kể từ ngày nộp, sau đó xóa và chỉ giữ thống kê không định danh. Ứng viên không có chức năng tự xóa; admin xử lý yêu cầu pháp lý hợp lệ. Dữ liệu đã xóa có thể còn trong bản sao lưu tối đa 35 ngày. Sau khôi phục, các yêu cầu xóa phải được thực hiện lại trước khi mở hệ thống.',
     'captcha_disclosure' => 'Form dùng dịch vụ Cloudflare Turnstile để chống spam. Trình duyệt kết nối tới Cloudflare để xác minh.',
     'cloudflare_policy' => 'Chính sách quyền riêng tư của Cloudflare',
     'demo_captcha' => 'Môi trường thử nghiệm dùng khóa Turnstile demo; khi triển khai thật phải cấu hình khóa riêng.',

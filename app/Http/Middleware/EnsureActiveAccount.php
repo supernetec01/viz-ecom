@@ -26,6 +26,9 @@ class EnsureActiveAccount
             }
         }
         if ($user = $request->user()) {
+            if ($request->isMethod('POST') && $request->is('app/xoa-ho-so-phap-ly', 'app/xoa-ho-so-phap-ly/*')) {
+                $request->attributes->set('legal-deletion-actor', $user->id);
+            }
             $current = $user->fresh();
             if (! $current || $current->status !== UserStatus::Active || ($current->role === Role::Employer && app(ApplicationRestriction::class)->accountBlocked($current->id))) {
                 Auth::logout();

@@ -151,3 +151,9 @@ T40 tạo gói/đơn; T41 đã nối public list/nhãn Nổi bật bằng effect
 Không migration, thư viện hoặc cấu hình giá/ngân hàng mới. Cần schema T40 (000025); deploy code rồi config:clear và npm run build để có CSS nhãn. Không tạo boost/đơn/demo giá thật tự động khi triển khai.
 
 /viec-lam và trang công ty phải được phục vụ với Cache-Control no-store; không cấu hình CDN/reverse proxy bỏ qua header này hoặc cache nguyên trang giữ boost đã hết. Thứ tự và nhãn dựa vào JobBoost::effective tại request: [starts,ends), đơn paid, MAXpriority snapshot. Không cần scheduler để hạ tin hết gói. Paused/resume không bù ngày. Không sửa CSP, file viewer, xác thực hoặc quyền xem hồ sơ. Kiểm tra điện thoại thật và cấu hình máy chủ cuối cùng vẫn thuộc T48.
+
+## T46 — điều kiện trước khi mở xóa pháp lý production
+
+Migration mới000029, không migrate:fresh/rollback mất journal. Cờ `LEGAL_DELETION_PRODUCTION_ENABLED=false` mặc định; không bật theo test hoặc cờ T42. Kiểm queue database cùng connection, cache lock/kho/lease chung web-worker, worker legal-deletions/scheduler mỗi phút, quyền kho và cảnh báo admin. Windows local không chứng minh timeout pcntl Linux; kiểm worker có giám sát trên deployment.
+
+T48 phải thực thi backup DB/file hết hạn30–35ngày gồm mọi snapshot/bản sao, mã hóa/giới hạn truy cập. Sau restore giữ offline, dùng audit/sổ chỉ ULID+ngày mới hơn backup và phiếu ngoài để thực hiện lại T46/retention T42 trước mở lại; xác minh không còn rows/file/metadata. Lần xóa sau backup cuối có thể phải làm lại từ phiếu nếu mất nguồn audit mới hơn. T46 chưa có sổ độc lập hoặc lệnh replay tự động, chưa cấu hình hay diễn tập restore. Chính sách công khai đã ghi tối đa35ngày backup, cần thực thi trước phát hành. Xem [vận hành T46](van-hanh-t46.md).

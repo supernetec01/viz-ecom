@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoostOrderController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\JobReportController;
+use App\Http\Controllers\LegalDeletionController;
 use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\PaymentConfirmationController;
 use App\Http\Controllers\PrivateFileController;
@@ -26,6 +27,9 @@ Route::get('/bao-cao-tin/{id}', [JobReportController::class, 'show'])->where('id
 Route::post('/bao-cao-tin/{id}', [JobReportController::class, 'store'])->where('id', '[1-9][0-9]*')->name('reports.store');
 Route::view('/bao-cao-da-nhan', 'public.report-thanks')->name('reports.thanks');
 Route::middleware('auth')->group(function () {
+    Route::get('/app/xoa-ho-so-phap-ly', [LegalDeletionController::class, 'index'])->name('legal-deletions.index');
+    Route::post('/app/xoa-ho-so-phap-ly/{id}', [LegalDeletionController::class, 'submit'])->where('id', '[0-7][0-9A-HJKMNP-TV-Z]{25}')->name('legal-deletions.submit');
+    Route::post('/app/xoa-ho-so-phap-ly/{id}/thu-lai', [LegalDeletionController::class, 'retry'])->where('id', '[0-7][0-9A-HJKMNP-TV-Z]{25}')->name('legal-deletions.retry');
     Route::get('/app/tin-tuyen-dung/{id}/noi-dung-zalo', ZaloJobCopyController::class)->name('jobs.zalo-copy');
     Route::get('/app/kiem-duyet-tin/{id}', [ModerationController::class, 'job'])->name('moderation.jobs.show');
     Route::post('/app/kiem-duyet-tin/{id}/{action}', [ModerationController::class, 'jobAction'])->where('action', 'remove|restore')->name('moderation.jobs.action');

@@ -9,6 +9,8 @@ use App\Models\JobBoost;
 use App\Models\JobReport;
 use App\Models\Order;
 use App\Models\User;
+use App\Policies\ApplicationPolicy;
+use App\Support\LegalDeletionInput;
 use App\Support\MaintenanceDeletion;
 use App\Support\MaintenanceWindow;
 use Carbon\CarbonImmutable;
@@ -20,6 +22,22 @@ use InvalidArgumentException;
 
 class RecordAudit
 {
+    public function legalDeletion(?User $actor, ?string $id, ?string $basis, ?string $ticket, string $result): void
+    {
+        if (! in_array($result, LegalDeletionInput::RESULTS, true)) {
+            throw new InvalidArgumentException('Invalid legal deletion outcome.');
+        }
+        $current = $actor ? User::find($actor->id, ['id', 'role']) : null;
+        DB::table('audit_logs')->insert([
+            'actor_id' => $current?->id, 'actor_role' => $current?->role->value ?? 'guest',
+            'action' => 'application.legal_deletion', 'subject_type' => 'application',
+            'subject_id' => app(ApplicationPolicy::class)->legalAuditSubject($id) ?? 'unknown',
+            'metadata' => json_encode(['basis' => LegalDeletionInput::basis($basis),
+                'ticket' => LegalDeletionInput::ticket($ticket), 'result' => $result], JSON_THROW_ON_ERROR),
+            'created_at' => now('UTC'),
+        ]);
+    }
+
     public function record(User $actor, string $action, string $id, int $companyId, Request $request, array $metadata = []): void
     {
         $status = ['new', 'viewed', 'interview', 'hired', 'rejected'];

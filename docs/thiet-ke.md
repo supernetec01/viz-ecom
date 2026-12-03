@@ -1,5 +1,11 @@
 # Thiết kế hệ thống website tuyển dụng
 
+### Quyết định T46 đã duyệt
+
+Admin active xóa từng ULID, đối chiếu chỉ tin/công ty/ngày nộp; basis đóng+ticket ngoài không PII, checkbox kiểm danh tính, retype ULID, Authenticator mới một lần. Không bulk/ứng viên tự xóa. Quota mặc định20/admin/ngày VN, vượt chặn+cảnh báo admin khác. Mọi attempt audit actor/ULID/basis/ticket/time/result giữ12tháng, không IP/UA/nội dung. Khóa ngay qua marker chung, worker dùng đúng bộ xóa T42 file-first/stats+DB+audit atomic/idempotent/3lượt; không undo. Giữ stats vô danh/paid/grants. Chi tiết docs/de-xuat-t46.md và docs/van-hanh-t46.md.
+
+T48 phải thực thi backup30–35ngày, restore offline replay xóa từ audit/sổ chỉ ULID+ngày trước mở lại; xóa sau backup cuối có thể làm lại theo phiếu. Chính sách công khai tối đa35ngày backup. T46 chưa cấu hình backup/diễn tập restore; production xóa thủ công mặc định tắt.
+
 ### Quyết định T42 được duyệt ngày 30/11/2026
 
 Hạn lưu 6 tháng lịch giờ Việt Nam từ submitted_at, giữ giờ/clamp ngày cuối; chặn ngay mọi vai trò trước phân quyền. Khóa hồ sơ/journal, lease và kiểm đường dẫn, xóa file trước rồi thống kê+xóa rows+audit cùng transaction; gồm soft-deleted và file mất sẵn. Thống kê tháng/công ty/tin/trạng thái/nguồn đóng direct,zalo,facebook,other, không danh tính/ULID/nguồn tự nhập. Retry tối đa3, cảnh báo admin, không báo xong nếu còn dữ liệu/file. Default dry-run, --force, batch/time budget; production tắt tới chủ hệ thống xem dry-run và báo duyệt, batch thật đầu <=50. Không đổi đơn/grant/hoàn tiền.

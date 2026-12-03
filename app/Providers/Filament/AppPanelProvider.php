@@ -9,11 +9,13 @@ use App\Http\Controllers\AuthController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureEmployerSession;
 use App\Http\Middleware\EnsurePrivilegedMfa;
+use App\Models\Application as CandidateApplication;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -23,6 +25,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AppPanelProvider extends PanelProvider
@@ -35,6 +38,8 @@ class AppPanelProvider extends PanelProvider
             ->defaultAvatarProvider(LocalAvatarProvider::class)
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn () => view('filament.livewire-scripts'))
             ->pages([Dashboard::class, AdminStatisticsPage::class])
+            ->navigationItems([NavigationItem::make('legal-deletions')->label(fn () => __('legal.title'))->url(fn () => route('legal-deletions.index'))
+                ->visible(fn () => Gate::allows('manageLegalDeletions', CandidateApplication::class))])
             ->widgets([FileReviewStats::class])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->middleware([
