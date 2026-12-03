@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\ApplicationRestriction;
 use App\Support\ApplicationRetention;
 use App\Support\FileReadiness;
+use App\Support\LegalDeletionInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -41,6 +42,11 @@ class ApplicationPolicy
     public function viewAny(?User $actor): bool
     {
         return $this->activeActor($actor)?->role === Role::Employer;
+    }
+
+    public function manageLegalDeletions(?User $actor): bool
+    {
+        return $this->activeActor($actor)?->role === Role::Admin;
     }
 
     private function summaryNameExpression(): string
@@ -241,6 +247,46 @@ class ApplicationPolicy
         return app(ApplicationRetention::class)->due(Application::withTrashed())->select(['id', 'company_id', 'job_id', 'submitted_at', 'source', 'status', 'cv_file_id', 'portfolio_file_id', 'retention_pending_at']);
     }
 
+    public function legalDeletionPreview(?User $actor, string $id): ?object
+    {
+        Gate::forUser($actor)->authorize('manageLegalDeletions', Application::class);
+        abort_unless(LegalDeletionInput::id($id) !== null, 422);
+
+        return DB::table('applications')->join('jobs', 'jobs.id', '=', 'applications.job_id')->join('companies', 'companies.id', '=', 'applications.company_id')
+            ->where('applications.id', $id)->first(['jobs.title as job_title', 'companies.name as company_name', 'applications.submitted_at']);
+    }
+
+    public function lockForLegalDeletion(User $actor, string $id): ?Application
+    {
+        Gate::forUser($actor)->authorize('manageLegalDeletions', Application::class);
+
+        return Application::withTrashed()->whereKey($id)->lockForUpdate()->first(['id', 'retention_pending_at']);
+    }
+
+    public function markLegalDeletionPending(User $actor, string $id): void
+    {
+        abort_unless($this->lockForLegalDeletion($actor, $id) !== null, 403);
+        Application::withTrashed()->whereKey($id)->update(['retention_pending_at' => now('UTC')]);
+    }
+
+    /** @return Builder<Application> */
+    public function legalDeletionData(string $requestId): Builder
+    {
+        abort_unless(app()->runningInConsole(), 403);
+
+        return Application::withTrashed()->whereNotNull('retention_pending_at')
+            ->whereIn('id', DB::table('legal_deletion_requests')->where('id', $requestId)->where('status', 'processing')->select('application_id'))
+            ->select(['id', 'company_id', 'job_id', 'submitted_at', 'source', 'status', 'cv_file_id', 'portfolio_file_id', 'retention_pending_at']);
+    }
+
+    public function deleteLegalRecord(string $id, string $requestId): void
+    {
+        abort_unless($this->legalDeletionData($requestId)->whereKey($id)->exists(), 403);
+        DB::table('retention_deletions')->where('application_id', $id)->delete();
+        DB::table('legal_deletion_requests')->where('id', $requestId)->where('application_id', $id)->delete();
+        Application::withTrashed()->whereKey($id)->forceDelete();
+    }
+
     public function markRetentionPending(string $id): void
     {
         $this->retentionDue()->whereKey($id)->update(['retention_pending_at' => now('UTC')]);
@@ -249,7 +295,22 @@ class ApplicationPolicy
     public function deleteRetainedRecord(string $id): void
     {
         abort_unless($this->retentionDue()->whereKey($id)->whereNotNull('retention_pending_at')->exists(), 403);
+        // An outstanding legal request must never extend the independently approved six-month retention.
+        DB::table('legal_deletion_requests')->where('application_id', $id)->delete();
         Application::withTrashed()->whereKey($id)->forceDelete();
+    }
+
+    public function legalAuditSubject(?string $id): ?string
+    {
+        if (LegalDeletionInput::id($id) === null) {
+            return null;
+        }
+        if (Application::withTrashed()->whereKey($id)->exists()) {
+            return $id;
+        }
+
+        return DB::table('audit_logs')->where('subject_type', 'application')->where('subject_id', $id)
+            ->whereIn('action', ['application.legal_deletion', 'application.retention_deleted'])->exists() ? $id : null;
     }
 
     public function sharedFile(int $fileId, string $except): bool

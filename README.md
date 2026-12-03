@@ -346,3 +346,11 @@ Nhánh `codex/t45-admin-statistics`, [PR #48](https://github.com/supernetec01/vi
 Trang có lượt mở trang (gồm tải lại), số hồ sơ, nguồn/trạng thái, doanh thu paid tách quyền hồ sơ/boost và số đơn tặng/thử0đ. Hồ sơ đã xóa T42 vẫn nằm trong tổng ẩn danh. Doanh thu dùng số nguyên đồng, nhãn **Chưa trừ hoàn tiền ngoài hệ thống**. Không có dữ liệu cá nhân ứng viên.
 
 Bộ đếm chỉ guest GET200 tin còn nhận, loại bot/preview/HEAD và tài khoản đăng nhập; danh sách User-Agent chỉnh tại config/statistics.php. Bắt đầu đo từ deploy, không có lượt cũ. Cache route trong Laravel vẫn được đếm khi nằm bên trong middleware và giữ session/auth; CDN/proxy trả trang không gọi Laravel cần thiết kế điểm đếm khác trước khi bật. Hiện giữ no-store. Xem [vận hành và giới hạn](docs/van-hanh-t45.md), [quy tắc đã duyệt](docs/de-xuat-t45.md), [báo cáo kiểm tra](docs/bao-cao-t45.md).
+
+## T46 — xóa hồ sơ theo căn cứ pháp lý
+
+Nhánh `codex/t46-legal-application-deletion`, [PR49](https://github.com/supernetec01/viz-ecom/pull/49), từ T45, chưa merge main. Chạy `php artisan migrate` (mới000029), `php artisan config:clear`, `npm run build`, rồi server như trên. PowerShell khác chạy `php artisan queue:work database --queue=legal-deletions --tries=1 --timeout=90`; thêm `php artisan schedule:work` cho watchdog. Không migrate:fresh DB đang dùng.
+
+Admin vào **Xóa hồ sơ theo yêu cầu pháp lý** `/app/xoa-ho-so-phap-ly`: tra ULID, đối chiếu tin/công ty/ngày, chọn căn cứ/ticket không PII, checkbox danh tính, gõ lại ULID và OTP mới. Khóa ngay; worker dùng chung bộ xóa T42; tra cùng ULID biết đang xóa/đã xóa/lỗi. Không undo/bulk/đổi paid/grants. Quota20/admin/ngày VN cấu hình, retry3lượt rồi admin xác nhận lại. `legal-deletions:recover` dry-run; `--force` chỉ enqueue yêu cầu đã xác nhận.
+
+Production `LEGAL_DELETION_PRODUCTION_ENABLED=false` riêng T42. Backup có thể giữ dữ liệu đã xóa tối đa35ngày; T48 phải cấu hình vòng đời30–35ngày và replay offline sau restore trước mở lại. T46 chưa triển khai backup/diễn tập. [Hướng dẫn và giới hạn](docs/van-hanh-t46.md), [quyết định](docs/de-xuat-t46.md), [báo cáo](docs/bao-cao-t46.md).

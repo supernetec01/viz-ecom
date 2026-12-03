@@ -1,5 +1,14 @@
 # CODEMAP — điểm tích hợp nghiệp vụ
 
+## T46 — xóa pháp lý từng hồ sơ
+
+- `ApplicationPolicy::manageLegalDeletions` fresh admin active; `legalDeletionPreview` chỉ tin/công ty/ngày nộp, kể cả soft-deleted. Mọi đọc/khóa/xóa application qua policy. `markLegalDeletionPending` dùng `retention_pending_at` chung: ApplicationRetention/fileInRetention chặn mọi vai trò, danh sách, worker file ngay.
+- `LegalDeletionRequests::submit`: danh mục đóng/ticket kỹ thuật/checkbox/retype ULID, `ConfirmModerationMfa` OTP mới một lần (Fortify/cache chung), rồi khóa actor/app/quota. Journal+marker+quota+RecordAudit+database queue cùng transaction/connection. OTP tiêu thụ ngoài transaction, rollback không tái dùng mã. Retry giữ căn cứ/phiếu, MFA mới; không undo/bulk.
+- `LegalDeletionWorker` khóa request, recheck actor, ngân sách ngày VN, 3attempts/backoff1/5phút; production gate riêng. Actor mất quyền → awaiting_admin. Gọi **chính `PurgeExpiredApplications::erase` T42**, không bộ xóa thứ hai. `RetentionFiles` canonical/lease/phạm vi; orphan UUID/metadata đúng folder và preview cũ. File-first, stats+audit+xóa DB atomic. T42 điều kiện6tháng không đổi/không trì hoãn bởi T46.
+- `RecordAudit::legalDeletion` writer duy nhất: actor/ULID/basis/ticket/result/time, không IP/UA/company/nội dung. `AuditLegalDeletionAttempts` bao POST audit lỗi transport/CSRF/auth; inactive actor chụp trước logout. Audit lỗi fail closed; DB down không bảo đảm ghi chính lỗi kết nối. Audit12tháng là receipt; journal mất sau xóa. `LegalDeletionAlerts` thông báo chung admin, nhóm maintenance_alert giữ12tháng.
+- GET `/app/xoa-ho-so-phap-ly`; POST ULID và `/thu-lai`, auth+policy. Blade escaped/no-store/noindex; menu admin-only. `ProcessLegalDeletion` queue database `legal-deletions`, request ID duy nhất, timeout90/tries1, journal retry. `legal-deletions:recover` dry-run/`--force` enqueue accepted stale/due tối đa50, lịch mỗi phút. Migration mới000029, config legal-deletion.php, production off.
+- Tests LegalDeletionAuthorizationTest/LegalDeletionTest/ApplicationRetentionTest. [Vận hành/backup T48](van-hanh-t46.md), [quyết định](de-xuat-t46.md), [báo cáo](bao-cao-t46.md). Không triển khai T47/T48.
+
 ## T45 — thống kê admin và lượt mở
 
 - `StatisticsPolicy` / Gate `viewAdminStatistics` kiểm DB fresh admin active. `AdminStatisticsPage` `/app/thong-ke` nằm trong menu Filament, canAccess/mount/hydrate/render/service đều kiểm quyền. Dữ liệu tổng hợp chỉ dùng view data, không public property; tháng đã áp dụng Locked, tháng nhập chỉ áp dụng sau validation. Không xây dashboard employer T47.

@@ -10,6 +10,37 @@ use RuntimeException;
 
 class RetentionFiles
 {
+    /** Include interrupted uploads in the application's exact private folders. */
+    public function applicationPaths(Application $application): array
+    {
+        $paths = [];
+        foreach ($this->prefixes($application) as $prefix) {
+            $folder = $this->safe(rtrim($prefix, '/'));
+            if (! file_exists($folder)) {
+                continue;
+            }
+            if (! is_dir($folder)) {
+                throw new RuntimeException('unsafe_path');
+            }
+            foreach (new FilesystemIterator($folder, FilesystemIterator::SKIP_DOTS) as $item) {
+                if (count($paths) >= 1000 || ! preg_match('/\A[a-f0-9-]{36}\.(?:pdf|docx|jpg|png)\z/D', $item->getFilename())) {
+                    throw new RuntimeException('unsafe_path');
+                }
+                $relative = $prefix.$item->getFilename();
+                $paths[$relative] = $this->safe($relative);
+            }
+        }
+
+        return $paths;
+    }
+
+    public function prefixes(Application $application): array
+    {
+        $scope = $application->company_id.'/'.$application->job_id.'/'.$application->id.'/';
+
+        return ['cv/'.$scope, 'portfolio/'.$scope];
+    }
+
     /** @return array<string, string> relative => canonical absolute path */
     public function paths(Application $application, CandidateFile $file): array
     {
