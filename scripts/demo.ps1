@@ -6,6 +6,10 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $projectRoot
 $demoEnvPath = Join-Path $projectRoot '.env.docker'
+. (Join-Path $PSScriptRoot 'demo-preflight.ps1')
+if ($Action -in @('start', 'start-core')) {
+    Assert-DemoEnvironment -EnvPath $demoEnvPath -ComposePath (Join-Path $projectRoot 'compose.demo.yaml')
+}
 if (-not (Test-Path -LiteralPath $demoEnvPath)) {
     if ($Action -notin @('start', 'start-core')) { throw 'Run scripts/demo.ps1 start first.' }
     function New-DemoSecret([int]$Length) {

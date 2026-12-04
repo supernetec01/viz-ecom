@@ -13,6 +13,9 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Check safe startup with an existing demo volume
+        shell: pwsh
+        run: ./scripts/test-demo-preflight.ps1
       - name: Build and start the isolated demo core
         shell: pwsh
         run: ./scripts/demo.ps1 start-core
@@ -25,6 +28,11 @@ jobs:
           exit 1
       - name: Check HTTP flows, private binding and demo email
         run: python3 scripts/demo-smoke.py
+      - name: Verify credentials and encryption key on the running demo
+        shell: pwsh
+        run: |
+          . ./scripts/demo-preflight.ps1
+          Assert-DemoEnvironment -EnvPath (Join-Path $PWD '.env.docker') -ComposePath (Join-Path $PWD 'compose.demo.yaml')
       - name: Rehearse database and file restoration without replacing live data
         shell: pwsh
         run: ./scripts/demo.ps1 check-backup
