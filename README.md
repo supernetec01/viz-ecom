@@ -14,6 +14,8 @@ Website: <http://localhost:8080>; hộp thư thử: <http://localhost:8025>. Scr
 
 Clone lại trên cùng máy đang có demo: sao chép **nguyên `.env.docker` từ thư mục cũ** trước khi start vì project dùng lại volume. Script sẽ chặn sinh khóa mới khi phát hiện volume cũ; không xóa volume để chữa lỗi mật khẩu. Xem [cách chuyển cấu hình giữa hai thư mục](docs/demo-docker.md).
 
+Admin Docker có thể opt-in `DEMO_ADMIN_PASSWORD_ONLY=true` theo yêu cầu của chủ hệ thống để đăng nhập không 2FA. Mặc định tắt; chỉ admin mẫu active trong local/demo, không áp dụng staff/admin khác/production hoặc fresh MFA của thao tác nhạy cảm. [Cách áp dụng](docs/demo-docker.md).
+
 Xem [hướng dẫn Docker từng bước](docs/demo-docker.md), [kết quả kiểm tra và giới hạn](docs/bao-cao-t48-demo.md), [các phần còn lại](docs/hoan-thien-website.md). Docker dùng Mailpit giữ thư local và khóa Turnstile thử nghiệm; không gửi email ra ngoài. Ngoại lệ lặp đúng dummy token chỉ cho local Docker/action ứng tuyển, vẫn xác minh server từng lần và token form một lần. Daemon riêng privileged chỉ được duyệt cho demo local; không dùng bộ này trên VPS.
 
 Các mục theo task bên dưới ghi lịch sử triển khai; trạng thái tổng hợp hiện tại và điều kiện production nằm trong các tài liệu trên. Với Docker, email dùng SMTP tới Mailpit thay cho mailer log của cách chạy local cũ.

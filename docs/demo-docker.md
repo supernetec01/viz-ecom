@@ -25,6 +25,14 @@ Chờ lệnh hoàn tất rồi mở:
 
 Ba tài khoản mẫu là `admin@viz-ecom.test`, `staff@viz-ecom.test`, `employer@viz-ecom.test`. Mật khẩu ban đầu được sinh ngẫu nhiên, in khi chạy `start` và lưu tại dòng `DEMO_PASSWORD` trong `.env.docker`. Không dùng mật khẩu admin của database local cũ. Admin/nhân viên vẫn phải thiết lập Authenticator; nhà tuyển dụng vào trang tổng quan. Mật khẩu đã đổi, 2FA và dữ liệu đã sửa được giữ khi khởi động lại; dòng trên chỉ là mật khẩu **ban đầu**.
 
+Theo yêu cầu riêng của chủ hệ thống ngày04/12/2026, có chế độ chỉ mật khẩu cho **admin mẫu trong Docker local**: thêm `DEMO_ADMIN_PASSWORD_ONLY=true` vào `.env.docker`, chạy lại start rồi:
+
+```powershell
+docker compose --env-file .env.docker -f compose.demo.yaml exec -T web php artisan demo:disable-admin-mfa
+```
+
+Lệnh chỉ tắt enrollment của admin@viz-ecom.test đang active, giữ mật khẩu, thu hồi phiên/cookie nhớ của tài khoản đó và yêu cầu đăng nhập lại. Không đổi staff/admin khác hoặc 2FA của database local cũ. Cờ mặc địnhfalse, bị bỏ qua ngoài local/demo/DBdemo; không có tác dụng ở production. CSRF, giới hạn đăng nhập và audit vẫn giữ. Fresh Authenticator cho xóa pháp lý T46/mở khóa công ty T43 vẫn bắt buộc; các thao tác đó chưa dùng được khi tài khoản không có 2FA. Muốn bật lại: đặt cờfalse, start rồi đăng ký Authenticator qua trang bảo mật.
+
 Script chỉ tạo `.env.docker` nếu chưa có; không sửa `.env` đang dùng. File bí mật này được Git bỏ qua. Không gửi hoặc commit nó. Muốn đổi cổng, sửa `DEMO_PORT` hoặc `DEMO_MAIL_PORT` trong file này rồi chạy lại `start`. Không đổi khóa/mật khẩu database của volume đã có một cách tùy tiện.
 
 **Nếu clone lại trên cùng máy đã chạy demo:** project Docker vẫn tên `viz-ecom-demo`, nên các thư mục clone dùng chung volume cũ. Hãy sao chép **toàn bộ `.env.docker` từ thư mục demo trước đó** sang thư mục clone mới trước khi start; không chỉ chép mật khẩu database vì APP_KEY còn bảo vệ dữ liệu 2FA. Ví dụ từ thư mục gốc sang một bản clone lồng bên trong:

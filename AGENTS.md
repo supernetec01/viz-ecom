@@ -1,5 +1,7 @@
 # Quy tắc làm việc
 
+Người dùng yêu cầu tắt 2FA đăng nhập admin Docker demo. Ngoại lệ opt-in DEMO_ADMIN_PASSWORD_ONLY=true, chỉ APP_ENV=local + DOCKER_DEMO=true + DBdemo/test + admin@viz-ecom.test roleadmin active được kiểm lại. Mặc địnhfalse; không staff/admin khác/production. DemoAdminPasswordOnly dùng chung; CLI demo:disable-admin-mfa qua Fortify chỉ tài khoản đó, giữ password, thu hồi session/remember khi thay đổi. Không bỏ fresh MFA của T43/T46. Không xóa hoặc đổi 2FA trong database local cũ.
+
 T24B triển khai theo yêu cầu hoàn thiện các task còn lại: jobs.cv_required mặc địnhfalse giữ tin/hồ sơ cũ; dùng quyền sửa draft hiện có cho admin/staff phụ trách, duplicate giữ cờ. CvRequirement chung cho controller và SubmitApplication với hàng khóa; không đọc cờ từ ứng viên, portfolio không thay CV. Không đổi engine/chốt production T23/T27, không thêm upload cho hồ sơ cũ hoặc gộp T38B.
 
 T48 demo Docker đã được người dùng yêu cầu thay triển khai VPS lúc này: daemon Docker riêng privileged chỉ local, không mount socket host; web/DB/worker/scheduler/Mailpit và kiểm CV cô lập dùng đúng T23/T27. Chưa coi T48 production xong; không bật production PDF/xóa. Ngoại lệ Turnstile được duyệt chỉ DOCKER_DEMO=true + APP_ENV=local + action apply_job + đúng cặp khóa pass chính thức và đúng XXXX.DUMMY.TOKEN.XXXX: Siteverify vẫn mỗi lần, submission_token một lần; report_job/production không đổi. Restore demo chỉ vào DB/kho thử, không phục vụ; backup30–35ngày/sổ replay xóa production vẫn cần hoàn thiện riêng.
