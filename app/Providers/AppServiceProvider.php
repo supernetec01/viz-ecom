@@ -6,6 +6,7 @@ use App\Contracts\PreviewConverter;
 use App\Contracts\VirusScanner;
 use App\Events\FileProcessingRetryRequested;
 use App\Models\User;
+use App\Policies\EmployerDashboardPolicy;
 use App\Policies\StatisticsPolicy;
 use App\Services\ContentScanner;
 use App\Services\DocumentSandbox;
@@ -43,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::define('viewAdminStatistics', [StatisticsPolicy::class, 'view']);
+        Gate::define('viewEmployerDashboard', [EmployerDashboardPolicy::class, 'view']);
         app('session')->extend('database', fn ($app) => new ReportPrivateSessionHandler(
             $app['db']->connection(config('session.connection')), config('session.table'), config('session.lifetime'), $app));
         Event::listen(FileProcessingRetryRequested::class, function (FileProcessingRetryRequested $event): void {
