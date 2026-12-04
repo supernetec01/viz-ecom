@@ -4,13 +4,13 @@ Rà soát ngày04/12/2026 từ thiết kế, báo cáo task và checklist hiện
 
 | Phần | Bằng chứng hiện có | Việc còn lại |
 | --- | --- | --- |
-| T47 tổng quan nhà tuyển dụng | Code/UI/query và test403 đã có trên PR50, scope T37/status new/chuỗi quyền liên tục | Review CI đúng commit cuối và kiểm trên môi trường demo; xem bao-cao-t47.md |
-| T48 rà soát và triển khai | Checklist mục12.12 và các hướng dẫn hiện có; người dùng chọn hoàn thiện demo Docker local trước, tự triển khai thật sau | Bộ Docker demo và diễn tập local; hạ tầng production/HTTPS/SMTP/Turnstile/rootless runner/AV/điện thoại thật vẫn cần kiểm trước phát hành |
+| T47 tổng quan nhà tuyển dụng | PR50 commit9887159: CI1555test/6097assertion, lint/build xanh; UI Docker/viewport390px/refresh kiểm được | Review PR theo chuỗi; xem bao-cao-t47.md. Bố cục hẹp bổ sung trong PR Docker |
+| T48 rà soát và triển khai | Demo Docker local có web/DB/worker/scheduler/Mailpit/AV thật, HTTP hai form, diễn tập restore DB/file riêng; xem bao-cao-t48-demo.md | Production chưa hoàn tất: HTTPS/SMTP/Turnstile/rootless runner/AV trên VPS/điện thoại thật, backup lâu dài và replay xóa trước phục vụ |
 | T23 kiểm chứng tương thích PDF | Engine qpdf đã có, báo cáo vẫn ghi chưa hoàn tất | Thiếu mẫu Canva sạch không đính kèm và PDF xuất từ điện thoại có nguồn thật; kiểm đúng engine, không giả Producer hoặc nới denylist. Chốt production PDF riêng sau khi đạt |
 | T20 và T44 tích hợp công khai | Code SEO/OG/clipboard và tests đã có | Kiểm Zalo preview/Google URL thật khi có tên miền HTTPS; thao tác clipboard trên thiết bị thật |
 | T24B CV bắt buộc theo từng tin | T24 chốt CV tùy chọn toàn bộ, báo cáo/CODEMAP giữ task riêng | Cờ và tiêu chí task cần hoàn thiện riêng; không tự thêm trong T47 |
 | T38B hủy pending/tạo đơn thay thế | Thiết kế13.5 và báo cáo T38: chưa triển khai, tiền lệch đang bị chặn an toàn | Chốt phạm vi/hạn chế/audit rồi nhánh/PR riêng; không sửa đơn paid hoặc số tiền đơn cũ |
-| Backup/xóa sau restore | T46 đã ghi policy tối đa35ngày; chưa triển khai backup/sổ độc lập/lệnh replay | T48: vòng đời30–35ngày, nguồn đối soát mới hơn backup, restore offline rồi thực hiện lại xóa trước mở lại; diễn tập cả trường hợp thiếu audit sau backup cuối |
+| Backup/xóa sau restore | T46 ghi policy tối đa35ngày; Docker đã diễn tập full restore vào DB mới và so file SHA-256, không phục vụ bản restore | Chưa có backup lâu dài/sổ độc lập/lệnh replay: cần vòng đời30–35ngày, nguồn đối soát mới hơn backup, xóa lại trước mở lại; diễn tập thiếu audit sau backup cuối |
 | SMTP và dịch vụ thật | Checklist ghi demo mailer/Turnstile và cấu hình còn chờ | Cấu hình thông tin thật qua môi trường bí mật, xác nhận lời mời/reset/notification tới hộp thư nhận, không coi mailer log là email đã gửi |
 
 T03B/thiết bị tin cậy riêng được báo cáo là chưa có; T43 đã dùng cookie nhớ/session registry và fresh MFA. Đây là tính năng bổ sung cần chốt phạm vi riêng nếu muốn làm, không tự coi là phần đã triển khai hoặc tự mở rộng T47.

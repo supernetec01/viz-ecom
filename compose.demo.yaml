@@ -1,0 +1,241 @@
+name: viz-ecom-demo
+
+x-app: &app
+  image: viz-ecom-demo-app:local
+  build:
+    context: .
+    dockerfile: docker/demo/Dockerfile
+  init: true
+  user: "1000:1000"
+  environment: &environment
+    APP_NAME: "Viz Ecom Demo"
+    APP_ENV: local
+    APP_DEBUG: "false"
+    PHP_CLI_SERVER_WORKERS: "2"
+    APP_KEY: ${DEMO_APP_KEY:?Run scripts/demo.ps1 start first}
+    APP_URL: http://localhost:${DEMO_PORT:-8080}
+    APP_LOCALE: vi
+    DOCKER_DEMO: "true"
+    DB_CONNECTION: pgsql
+    DB_HOST: database
+    DB_PORT: "5432"
+    DB_DATABASE: viz_ecom_demo
+    DB_USERNAME: viz_ecom_demo
+    DB_PASSWORD: ${DEMO_DB_PASSWORD:?Missing demo database password}
+    CACHE_STORE: database
+    SESSION_DRIVER: database
+    SESSION_COOKIE: viz_ecom_docker_demo_session
+    SESSION_SECURE_COOKIE: "false"
+    SESSION_HTTP_ONLY: "true"
+    SESSION_SAME_SITE: lax
+    QUEUE_CONNECTION: database
+    DB_QUEUE_RETRY_AFTER: "300"
+    MAIL_MAILER: smtp
+    MAIL_SCHEME: smtp
+    MAIL_HOST: mail
+    MAIL_PORT: "1025"
+    MAIL_FROM_ADDRESS: noreply@viz-ecom.test
+    MAIL_FROM_NAME: "Viz Ecom Demo"
+    SEED_SAMPLE_PASSWORD: ${DEMO_PASSWORD:?Missing demo account password}
+    TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+    TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+    JOB_REPORT_HMAC_KEY: ${DEMO_REPORT_KEY:?Missing demo report key}
+    SEO_JOB_POSTING_ENABLED: "true"
+    PDF_INSPECTION_ENABLED: "true"
+    PDF_PRODUCTION_ENABLED: "false"
+    PDF_INSPECTOR_IMAGE: viz-ecom-qpdf:local
+    FILE_PROCESSOR_IMAGE: viz-ecom-file-processor:local
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: /certs/client
+    DOCKER_CONFIG: /tmp/docker-config
+    HOME: /home/app
+    ACCESS_PRICE_VND: "100000"
+    ACCESS_DURATION_DAYS: "30"
+    ACCESS_BANK_NAME: "DEMO - KHONG CHUYEN TIEN"
+    ACCESS_BANK_ACCOUNT: "000000000000"
+    ACCESS_BANK_HOLDER: "TAI KHOAN DEMO KHONG NHAN TIEN"
+    CANDIDATE_CLEANUP_SCHEDULED: "false"
+    CANDIDATE_CLEANUP_PRODUCTION_FORCE: "false"
+    MAINTENANCE_PRODUCTION_DELETE_ENABLED: "false"
+    RETENTION_SCHEDULED: "false"
+    AUDIT_RETENTION_SCHEDULED: "false"
+    REPORT_RETENTION_SCHEDULED: "false"
+    LEGAL_DELETION_PRODUCTION_ENABLED: "false"
+    LOG_CHANNEL: single
+    LOG_LEVEL: warning
+  volumes:
+    - app-storage:/var/www/html/storage
+    - signatures:/var/www/html/storage/app/clamav-definitions:ro
+    - sandbox-client:/certs/client:ro
+  networks: [application, sandbox-control, egress]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  database:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_DB: viz_ecom_demo
+      POSTGRES_USER: viz_ecom_demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?Missing demo database password}
+    volumes:
+      - database:/var/lib/postgresql
+      - ./docker/demo/test-db.sql:/docker-entrypoint-initdb.d/01-test-db.sql:ro
+    networks: [application]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U viz_ecom_demo -d viz_ecom_demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  mail:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:${DEMO_MAIL_PORT:-8025}:8025"]
+    environment:
+      MP_MAX_MESSAGES: "200"
+    networks: [application, egress]
+
+  sandbox:
+    image: docker:29-dind
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    volumes:
+      - sandbox-state:/var/lib/docker
+      - sandbox-certs:/certs
+      - sandbox-client:/certs/client
+      - app-storage:/var/www/html/storage
+      - signatures:/var/www/html/storage/app/clamav-definitions:ro
+    networks:
+      sandbox-control:
+        aliases: [docker]
+      egress: {}
+    mem_limit: 3g
+    cpus: 2
+    healthcheck:
+      test: [CMD, docker, info]
+      interval: 5s
+      timeout: 4s
+      retries: 60
+
+  inspectors:
+    <<: *app
+    user: "0:0"
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        docker info >/dev/null
+        docker build -t viz-ecom-qpdf:local /opt/inspectors/pdf
+        docker build -t viz-ecom-file-processor:local /opt/inspectors/file
+        chown 1000:1000 /certs/client/*.pem
+        chmod 600 /certs/client/key.pem
+    volumes:
+      - sandbox-client:/certs/client
+    depends_on:
+      sandbox: {condition: service_healthy}
+
+  signatures:
+    image: viz-ecom-demo-signatures:local
+    build:
+      context: .
+      dockerfile: docker/demo/freshclam.Dockerfile
+    volumes: ["signatures:/database"]
+    networks: [egress]
+
+  signatures-updater:
+    image: viz-ecom-demo-signatures:local
+    build:
+      context: .
+      dockerfile: docker/demo/freshclam.Dockerfile
+    command: [--daemon, --foreground, --stdout]
+    volumes: ["signatures:/database"]
+    networks: [egress]
+    depends_on:
+      signatures: {condition: service_completed_successfully}
+
+  permissions:
+    <<: *app
+    user: "0:0"
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    command: [/bin/sh, -ec, "chown 1000:1000 storage storage/app storage/app/candidate-files storage/app/pdf-inspection storage/app/file-processing storage/app/upload-staging storage/framework storage/framework/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs"]
+
+  setup:
+    <<: *app
+    command: [php, artisan, demo:setup, --no-interaction]
+    depends_on:
+      database: {condition: service_healthy}
+      inspectors: {condition: service_completed_successfully}
+      permissions: {condition: service_completed_successfully}
+
+  web:
+    <<: *app
+    ports: ["127.0.0.1:${DEMO_PORT:-8080}:8000"]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+      mail: {condition: service_started}
+    healthcheck:
+      test: [CMD, php, -r, "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  worker:
+    <<: *app
+    command: [php, artisan, queue:work, database, "--queue=candidate-files,application-mail,legal-deletions,default", --tries=1, --timeout=180, --sleep=2]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+      signatures: {condition: service_completed_successfully}
+      mail: {condition: service_started}
+    stop_grace_period: 190s
+
+  scheduler:
+    <<: *app
+    command: [php, artisan, schedule:work]
+    depends_on:
+      setup: {condition: service_completed_successfully}
+
+  backup-check:
+    image: postgres:18-bookworm
+    profiles: [maintenance]
+    entrypoint: [/bin/sh, /opt/demo/backup-check.sh]
+    environment:
+      PGHOST: database
+      PGPORT: "5432"
+      PGDATABASE: viz_ecom_demo
+      PGUSER: viz_ecom_demo
+      PGPASSWORD: ${DEMO_DB_PASSWORD:?Missing demo database password}
+    volumes:
+      - ./docker/demo/backup-check.sh:/opt/demo/backup-check.sh:ro
+    networks: [application]
+    depends_on:
+      database: {condition: service_healthy}
+
+  storage-check:
+    image: viz-ecom-demo-app:local
+    profiles: [maintenance]
+    user: "1000:1000"
+    entrypoint: [/bin/sh, /opt/demo/storage-backup-check.sh]
+    volumes:
+      - app-storage:/var/www/html/storage
+      - ./docker/demo/storage-backup-check.sh:/opt/demo/storage-backup-check.sh:ro
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  database:
+  app-storage:
+  signatures:
+  sandbox-state:
+  sandbox-certs:
+  sandbox-client:
+
+networks:
+  application:
+    internal: true
+  sandbox-control:
+    internal: true
+  egress:
