@@ -354,3 +354,9 @@ Nhánh `codex/t46-legal-application-deletion`, [PR49](https://github.com/superne
 Admin vào **Xóa hồ sơ theo yêu cầu pháp lý** `/app/xoa-ho-so-phap-ly`: tra ULID, đối chiếu tin/công ty/ngày, chọn căn cứ/ticket không PII, checkbox danh tính, gõ lại ULID và OTP mới. Khóa ngay; worker dùng chung bộ xóa T42; tra cùng ULID biết đang xóa/đã xóa/lỗi. Không undo/bulk/đổi paid/grants. Quota20/admin/ngày VN cấu hình, retry3lượt rồi admin xác nhận lại. `legal-deletions:recover` dry-run; `--force` chỉ enqueue yêu cầu đã xác nhận.
 
 Production `LEGAL_DELETION_PRODUCTION_ENABLED=false` riêng T42. Backup có thể giữ dữ liệu đã xóa tối đa35ngày; T48 phải cấu hình vòng đời30–35ngày và replay offline sau restore trước mở lại. T46 chưa triển khai backup/diễn tập. [Hướng dẫn và giới hạn](docs/van-hanh-t46.md), [quyết định](docs/de-xuat-t46.md), [báo cáo](docs/bao-cao-t46.md).
+
+## T47 — tổng quan nhà tuyển dụng
+
+Nhánh `codex/t47-employer-dashboard`, [PR50](https://github.com/supernetec01/viz-ecom/pull/50), base T46. Không migration mới. Chạy `php artisan config:clear`, `npm run build`, server như trên; đăng nhập bằng nhà tuyển dụng rồi mở `/app`, hệ thống chuyển tới `/app/tong-quan-tuyen-dung`. Admin/nhân viên vẫn giữ trang cũ.
+
+Tổng số tin theo phạm vi T37, hồ sơ trạng thái new còn lưu/chưa khóa/xóa,10tin/trang. Quyền active tính chuỗi gia hạn nối tiếp không hở và số ngày làm tròn24h; scheduled chỉ ghi ngày bắt đầu. Nút danh sách hồ sơ/yêu cầu mở dùng T31/T37; có pending thì mở đơn đó, không tạo đơn khi xem trang hoặc tự gia hạn. Cập nhật số liệu đọc lại quyền/phạm vi. [Hướng dẫn local](docs/van-hanh-t47.md), [báo cáo](docs/bao-cao-t47.md), [các phần còn lại](docs/hoan-thien-website.md). Không bật PDF hoặc xóa production từ T47.

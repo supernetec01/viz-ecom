@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\LocalAvatarProvider;
 use App\Filament\Pages\AdminStatisticsPage;
+use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\EmployerDashboardPage;
 use App\Filament\Widgets\FileReviewStats;
 use App\Http\Controllers\AuthController;
 use App\Http\Middleware\EnsureActiveAccount;
@@ -16,7 +18,6 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationItem;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\View\PanelsRenderHook;
@@ -37,7 +38,8 @@ class AppPanelProvider extends PanelProvider
             ->userMenuItems(['security' => Action::make('security')->label(__('ui.security'))->url(fn () => route('security'))])
             ->defaultAvatarProvider(LocalAvatarProvider::class)
             ->renderHook(PanelsRenderHook::SCRIPTS_AFTER, fn () => view('filament.livewire-scripts'))
-            ->pages([Dashboard::class, AdminStatisticsPage::class])
+            ->pages([Dashboard::class, AdminStatisticsPage::class, EmployerDashboardPage::class])
+            ->homeUrl(fn (): string => Gate::allows('viewEmployerDashboard') ? EmployerDashboardPage::getUrl() : url('/app'))
             ->navigationItems([NavigationItem::make('legal-deletions')->label(fn () => __('legal.title'))->url(fn () => route('legal-deletions.index'))
                 ->visible(fn () => Gate::allows('manageLegalDeletions', CandidateApplication::class))])
             ->widgets([FileReviewStats::class])

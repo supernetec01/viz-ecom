@@ -1,5 +1,13 @@
 # CODEMAP — điểm tích hợp nghiệp vụ
 
+## T47 — tổng quan nhà tuyển dụng
+
+- `EmployerDashboardPage` Filament tại /app/tong-quan-tuyen-dung, chỉ Gate viewEmployerDashboard; mount/hydrate/getViewData service kiểm lại. `Dashboard` root subclass chuyển employer tới đây, admin/staff giữ widget cũ. Home URL/menu riêng; data chỉ view data, không public Livewire properties trừ pagination. CSS entry riêng tự host, no-store/noindex,10tin/trang.
+- `EmployerDashboard::report` lấy đúng RequestApplicationAccess::jobs T37, scope server mỗi request; không nhận company/job ID. `ApplicationPolicy::employerDashboardCounts` COUNT/GROUP BY status=new qua retained/scopedApplications và job scope T37: không softdeleted/marker/đủ6tháng/archive/identity. Tổng chỉ phạm vi job này, không báo cáo lịch sử.
+- `AccessGrant::eligible` tách điều kiện active+paid+company/job của effective; effective vẫn thêm nửa mở [starts,ends), không đổi quyền. `GrantCoverage::for` chỉ trình bày các interval eligible của một tin, nối adjacency/overlap, dừng ở gap; active ceil24h/giờ VN, scheduled bắt đầu/kết thúc, revoked/unpaid/expired không active. Không dùng giá trị UI để authorize.
+- Pending order scope company/job hiện có; link T37, POST CSRF T37, không GET tạo đơn hoặc employer self-renewal. Active/scheduled ẩn nút tạo mới ở dashboard. T37 backend kiểm fresh và giữ nguyên workflow.
+- Tests EmployerDashboardAuthorizationTest/EmployerDashboardTest/GrantCoverageTest; AccessGrantDataTest bảo vệ refactor common scope. [Vận hành](van-hanh-t47.md), [báo cáo](bao-cao-t47.md), [quy tắc](de-xuat-t47.md). Không migration/dependency mới, không bật production flags hoặc làm T48.
+
 ## T46 — xóa pháp lý từng hồ sơ
 
 - `ApplicationPolicy::manageLegalDeletions` fresh admin active; `legalDeletionPreview` chỉ tin/công ty/ngày nộp, kể cả soft-deleted. Mọi đọc/khóa/xóa application qua policy. `markLegalDeletionPending` dùng `retention_pending_at` chung: ApplicationRetention/fileInRetention chặn mọi vai trò, danh sách, worker file ngay.

@@ -93,10 +93,10 @@ it('uses login order instead of last activity when choosing the victim', functio
     $user = User::factory()->create();
     $first = employerBrowserRequest($this, null, 'post', '/login', ['email' => $user->email, 'password' => 'password'])->getCookie(config('session.cookie'), false)->getValue();
     $second = employerBrowserRequest($this, null, 'post', '/login', ['email' => $user->email, 'password' => 'password'])->getCookie(config('session.cookie'), false)->getValue();
-    employerBrowserRequest($this, $first, 'get', '/app')->assertOk();
+    employerBrowserRequest($this, $first, 'get', '/app')->assertRedirect('/app/tong-quan-tuyen-dung');
     employerBrowserRequest($this, null, 'post', '/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/app');
     employerBrowserRequest($this, $first, 'get', '/app')->assertRedirect('/app/login');
-    employerBrowserRequest($this, $second, 'get', '/app')->assertOk();
+    employerBrowserRequest($this, $second, 'get', '/app')->assertRedirect('/app/tong-quan-tuyen-dung');
 });
 
 it('does not impose the employer limit on admin or staff accounts', function (Role $role) {
@@ -132,9 +132,9 @@ it('invalidates old remember cookies on eviction but preserves active slots and 
         $recallers[] = $response->getCookie($name, false)->getValue();
     }
     employerBrowserRequest($this, null, 'get', '/app', [], $recallers[0])->assertRedirect('/app/login');
-    employerBrowserRequest($this, $cookies[1], 'get', '/app')->assertOk();
-    employerBrowserRequest($this, $cookies[2], 'get', '/app')->assertOk();
-    employerBrowserRequest($this, null, 'get', '/app', [], $recallers[2])->assertOk();
+    employerBrowserRequest($this, $cookies[1], 'get', '/app')->assertRedirect('/app/tong-quan-tuyen-dung');
+    employerBrowserRequest($this, $cookies[2], 'get', '/app')->assertRedirect('/app/tong-quan-tuyen-dung');
+    employerBrowserRequest($this, null, 'get', '/app', [], $recallers[2])->assertRedirect('/app/tong-quan-tuyen-dung');
     expect(DB::table('employer_sessions')->where('user_id', $user->id)->whereNull('revoked_at')->count())->toBe(2);
 });
 
@@ -145,7 +145,7 @@ it('does not allocate a slot before the employer MFA challenge succeeds', functi
     expect(DB::table('employer_sessions')->count())->toBe(0);
     $this->post('/two-factor-challenge', ['recovery_code' => 't36-recovery-code'])->assertRedirect('/app');
     expect(DB::table('employer_sessions')->whereNull('revoked_at')->count())->toBe(1);
-    $this->get('/app')->assertOk();
+    $this->get('/app')->assertRedirect('/app/tong-quan-tuyen-dung');
 });
 
 it('revokes the registry on logout and cannot resurrect it by restoring a session payload', function () {

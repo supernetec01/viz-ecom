@@ -9,6 +9,7 @@ use App\Models\Application;
 use App\Models\CandidateFile;
 use App\Models\Job;
 use App\Models\User;
+use App\Services\RequestApplicationAccess;
 use App\Support\ApplicationRestriction;
 use App\Support\ApplicationRetention;
 use App\Support\FileReadiness;
@@ -42,6 +43,17 @@ class ApplicationPolicy
     public function viewAny(?User $actor): bool
     {
         return $this->activeActor($actor)?->role === Role::Employer;
+    }
+
+    /** Aggregate only; never project applicant identity or file columns to the dashboard. */
+    public function employerDashboardCounts(User $actor, array $jobIds): array
+    {
+        Gate::forUser($actor)->authorize('viewEmployerDashboard');
+        $query = $this->scopedApplications($this->activeActor($actor))->where('applications.status', 'new')
+            ->whereIn('applications.job_id', app(RequestApplicationAccess::class)->jobs($actor)->select('jobs.id'));
+
+        return ['total' => (clone $query)->count(), 'by_job' => (clone $query)->whereIn('applications.job_id', $jobIds)
+            ->selectRaw('applications.job_id, count(*)::bigint AS total')->groupBy('applications.job_id')->pluck('total', 'job_id')->all()];
     }
 
     public function manageLegalDeletions(?User $actor): bool
