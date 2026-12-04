@@ -252,6 +252,8 @@ Test PublicJobBoostOrderingTest: 28 case về MAX, ties/ngày/ID, nửa mở/tư
 ShowPublicJob::similar giữ quy tắc T18 category/location; sitemap và trang chủ tĩnh không thay. T42 mới làm scheduler; ranking/nhãn đọc thời gian mỗi request, không phụ thuộc trạng thái đã được lịch đêm cập nhật. Offset pagination có thể dịch khi dữ liệu/hiệu lực đổi giữa hai lần tải; không cache snapshot boost đã quá hạn.
 # Docker demo local (T48)
 
+`DemoAdminPasswordOnly`: ngoại lệ đăng nhập seedadmin theo opt-in DEMO_ADMIN_PASSWORD_ONLY, local + demo + DBdemo/test, role/status/email kiểm lại. `EnsurePrivilegedMfa` chỉ bỏ enrollment bắt buộc cho đúng actor; Fortify vẫn challenge nếu factor đang bật. CLI `DisableDemoAdminMfa` dùng Fortify để tắt factor hiện có, giữ password, thu hồi session/remember cho đúng actor. Production/default/staff/admin khác và ConfirmModerationMfa/T46 không đổi; test DemoAdminPasswordLoginTest.
+
 `compose.demo.yaml` + `docker/demo/Dockerfile` + `scripts/demo.ps1`: build/start/stop/status, volume riêng, web/Mailpit loopback; PostgreSQL và daemon TLS không publish. `docker/demo/entrypoint.sh` bắt buộc local + DOCKER_DEMO. Chỉ daemon riêng privileged, không socket host. Container kiểm tra file dùng lại đúng PdfSandbox/DocumentSandbox T23/T27, không mạng và có giới hạn; production rootless gate không đổi.
 
 `SetupDemo`/`DemoSeeder` chỉ migrate/seed database demo/test được cho phép khi cờ bật; marker giữ nguyên dữ liệu đã sửa khi restart. Không có route seed. `config/demo.php` mặc định tắt. `VerifyTurnstile` ngoại lệ đúng dummy pass của Cloudflare chỉ khi local/demo/action apply_job/cặp khóa thử chuẩn; Siteverify mỗi lần, `ApplicationFormToken` không đổi. Report/production không được ngoại lệ.

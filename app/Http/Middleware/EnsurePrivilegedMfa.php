@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Role;
+use App\Support\DemoAdminPasswordOnly;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -12,6 +13,9 @@ class EnsurePrivilegedMfa
     {
         $user = $request->user();
         if (! $user || $user->role === Role::Employer) {
+            return $next($request);
+        }
+        if (DemoAdminPasswordOnly::allows($user)) {
             return $next($request);
         }
         abort_if($request->routeIs('two-factor.disable'), 403);
