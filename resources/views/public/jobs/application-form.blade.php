@@ -12,8 +12,8 @@
                 </div>
             @endforeach
         </div>
-        <label for="application-cv">{{ __('applications.fields.cv') }} {{ __('applications.optional') }}</label>
-        <input id="application-cv" type="file" name="cv" accept=".pdf,.docx" aria-describedby="cv-help error-cv">
+        <label for="application-cv">{{ __('applications.fields.cv') }} {{ $job->cv_required ? __('applications.cv_required') : __('applications.optional') }}</label>
+        <input id="application-cv" type="file" name="cv" accept=".pdf,.docx" @required($job->cv_required) aria-describedby="cv-help error-cv">
         <p id="cv-help">{{ __('applications.cv_help') }} @if (! config('pdf-inspection.enabled') || (app()->isProduction() && ! config('pdf-inspection.production_enabled'))){{ __('applications.pdf_inspection_pending') }}@endif</p>
         <p class="field-error" id="error-cv">@error('cv'){{ $message }}@enderror</p>
         <label for="application-portfolio-file">{{ __('applications.fields.portfolio_file') }} {{ __('applications.optional') }}</label>

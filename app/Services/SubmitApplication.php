@@ -5,9 +5,11 @@ namespace App\Services;
 use App\Models\Company;
 use App\Models\Job;
 use App\Policies\ApplicationPolicy;
+use App\Support\CvRequirement;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -27,6 +29,8 @@ class SubmitApplication
                 $company = Company::whereKey($job->company_id)->sharedLock()->firstOrFail();
                 abort_unless($company->verified_at !== null, 404);
                 $this->policy->assertMaySubmit($job, $data['phone']);
+                // Read the requirement from the locked row, never from a submitted flag.
+                Validator::make(['cv' => $cv], ['cv' => CvRequirement::rules($job)], attributes: __('applications.fields'))->validate();
                 $id = (string) Str::ulid();
                 $fileIds = ['cv' => null, 'portfolio' => null];
                 foreach (['cv' => $cv, 'portfolio' => $portfolio] as $kind => $upload) {

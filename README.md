@@ -1,5 +1,7 @@
 # Viz Ecom
 
+T24B: form quản lý bản nháp có “Bắt buộc CV” theo từng tin; mặc định tắt cho tin cũ và mới. Chạy migration000030 khi cập nhật (Docker start tự chạy). Server kiểm lại cờ trước lưu; portfolio không thay CV. [Báo cáo và cách kiểm tra](docs/bao-cao-t24b.md).
+
 ## Chạy demo bằng Docker
 
 Mở Docker Desktop ở chế độ Linux containers rồi chạy PowerShell tại thư mục repo:

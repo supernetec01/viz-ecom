@@ -32,17 +32,17 @@ use Illuminate\Validation\ValidationException;
  * @property int|null $active_boost_priority
  * @property array $content_scan_reasons
  */
-#[Fillable(['company_id', 'category_id', 'location_id', 'ward_name', 'work_address', 'title', 'description', 'requirements', 'benefits', 'salary_min', 'salary_max', 'negotiable', 'experience_years', 'vacancies', 'employment_type', 'expires_at'])]
+#[Fillable(['company_id', 'category_id', 'location_id', 'ward_name', 'work_address', 'title', 'description', 'requirements', 'benefits', 'salary_min', 'salary_max', 'negotiable', 'cv_required', 'experience_years', 'vacancies', 'employment_type', 'expires_at'])]
 #[Hidden(['content_scan_reasons', 'content_scanned_at', 'latestReview', 'search_text'])]
 class Job extends Model
 {
     use SoftDeletes;
 
-    protected $attributes = ['status' => 'draft', 'negotiable' => false, 'experience_years' => 0, 'vacancies' => 1, 'employment_type' => 'full_time'];
+    protected $attributes = ['status' => 'draft', 'negotiable' => false, 'cv_required' => false, 'experience_years' => 0, 'vacancies' => 1, 'employment_type' => 'full_time'];
 
     protected function casts(): array
     {
-        return ['active_boost_priority' => 'integer', 'status' => JobStatus::class, 'employment_type' => EmploymentType::class, 'negotiable' => 'boolean', 'salary_min' => 'integer', 'salary_max' => 'integer', 'published_at' => 'immutable_datetime', 'expires_at' => 'immutable_datetime', 'content_scan_reasons' => 'array', 'content_scanned_at' => 'immutable_datetime'];
+        return ['active_boost_priority' => 'integer', 'status' => JobStatus::class, 'employment_type' => EmploymentType::class, 'negotiable' => 'boolean', 'cv_required' => 'boolean', 'salary_min' => 'integer', 'salary_max' => 'integer', 'published_at' => 'immutable_datetime', 'expires_at' => 'immutable_datetime', 'content_scan_reasons' => 'array', 'content_scanned_at' => 'immutable_datetime'];
     }
 
     protected static function booted(): void
@@ -58,7 +58,7 @@ class Job extends Model
                 }
             }
             $originalStatus = $job->getRawOriginal('status');
-            $contentChanged = $job->isDirty(['company_id', 'category_id', 'location_id', 'ward_name', 'work_address', 'title', 'description', 'requirements', 'benefits', 'salary_min', 'salary_max', 'negotiable', 'experience_years', 'vacancies', 'employment_type']);
+            $contentChanged = $job->isDirty(['company_id', 'category_id', 'location_id', 'ward_name', 'work_address', 'title', 'description', 'requirements', 'benefits', 'salary_min', 'salary_max', 'negotiable', 'cv_required', 'experience_years', 'vacancies', 'employment_type']);
             $datesChanged = in_array($originalStatus, ['published', 'paused'], true) && $job->isDirty(['published_at', 'expires_at']);
             if ($job->exists && $originalStatus !== JobStatus::Draft->value && ($contentChanged || $datesChanged)) {
                 throw ValidationException::withMessages(['status' => __('ui.jobs.edit_draft_only')]);

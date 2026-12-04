@@ -15,7 +15,7 @@ class ShowPublicJob
             'id', 'slug', 'title', 'status', 'company_id', 'category_id', 'location_id', 'ward_name', 'work_address',
         ]);
         // Mask closed content in the database result, not just in the Blade template.
-        foreach (['description', 'requirements', 'benefits', 'salary_min', 'salary_max', 'negotiable', 'experience_years', 'vacancies', 'employment_type', 'published_at', 'expires_at'] as $column) {
+        foreach (['description', 'requirements', 'benefits', 'salary_min', 'salary_max', 'negotiable', 'cv_required', 'experience_years', 'vacancies', 'employment_type', 'published_at', 'expires_at'] as $column) {
             $query->selectRaw("CASE WHEN status = 'closed' THEN NULL ELSE {$column} END AS {$column}");
         }
 

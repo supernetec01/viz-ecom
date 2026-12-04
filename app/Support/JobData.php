@@ -24,6 +24,7 @@ class JobData
             'salary_min' => ['nullable', 'integer', 'min:0', 'max:9223372036854775807'],
             'salary_max' => ['nullable', 'integer', 'min:0', 'max:9223372036854775807'],
             'negotiable' => ['required', 'boolean'],
+            'cv_required' => ['sometimes', 'required', 'boolean'],
             'experience_years' => ['required', 'integer', 'min:0', 'max:2147483647'],
             'vacancies' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'employment_type' => ['required', Rule::enum(EmploymentType::class)],
