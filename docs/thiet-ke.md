@@ -693,6 +693,8 @@ Dùng bảng này để tick, tránh sót tính năng.
 
 ### 12.12. Danh sách rà soát cuối (T48)
 
+Ngày04/12/2026, người dùng chọn hoàn thiện **demo Docker local trước**, tự triển khai VPS sau. Bộ demo và bằng chứng ở `docs/demo-docker.md`, `docs/bao-cao-t48-demo.md`; không tự tick các kiểm chứng production dưới đây. Daemon riêng privileged chỉ local đã được duyệt, không socket Docker host. Ngoại lệ lặp đúng token Turnstile dummy chỉ local Docker/action apply_job/đúng khóa thử, vẫn Siteverify mỗi lần và form-token một lần; production không đổi. Diễn tập restore riêng không thay backup lâu dài/replay xóa T46.
+
 Hai tài khoản công ty khác nhau không xem được dữ liệu của nhau bằng bất kỳ đường nào (giao diện, URL, link file, API).
 
 Không có file nào truy cập được trực tiếp qua địa chỉ internet.

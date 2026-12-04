@@ -24,8 +24,14 @@ class VerifyTurnstile
             $this->reject();
         }
         try {
+            // Cloudflare intentionally reuses one dummy token. This narrow exception is
+            // enabled only for the approved local Docker demo, never real keys or production.
+            $repeatableDummy = app()->environment('local') && config('demo.enabled') === true
+                && $action === 'apply_job'
+                && $site === '1x00000000000000000000AA' && $secret === '1x0000000000000000000000000000000AA'
+                && $token === 'XXXX.DUMMY.TOKEN.XXXX';
             // Store only a digest. Atomic add also closes Siteverify's replay convergence window.
-            if (! Cache::add('turnstile-used:'.hash('sha256', $token), true, now()->addMinutes(10))) {
+            if (! $repeatableDummy && ! Cache::add('turnstile-used:'.hash('sha256', $token), true, now()->addMinutes(10))) {
                 $this->reject();
             }
             $response = Http::asForm()->withoutRedirecting()->connectTimeout(2)->timeout(5)

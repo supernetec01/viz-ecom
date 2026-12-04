@@ -1,5 +1,19 @@
 # Viz Ecom
 
+## Chạy demo bằng Docker
+
+Mở Docker Desktop ở chế độ Linux containers rồi chạy PowerShell tại thư mục repo:
+
+```powershell
+.\scripts\demo.ps1 start
+```
+
+Website: <http://localhost:8080>; hộp thư thử: <http://localhost:8025>. Script in tài khoản và mật khẩu demo ban đầu; admin/nhân viên vẫn thiết lập Authenticator. Dữ liệu Docker tách khỏi PostgreSQL Windows và được giữ khi dừng/khởi động lại. Không cần cài PHP/Node/PostgreSQL trên host.
+
+Xem [hướng dẫn Docker từng bước](docs/demo-docker.md), [kết quả kiểm tra và giới hạn](docs/bao-cao-t48-demo.md), [các phần còn lại](docs/hoan-thien-website.md). Docker dùng Mailpit giữ thư local và khóa Turnstile thử nghiệm; không gửi email ra ngoài. Ngoại lệ lặp đúng dummy token chỉ cho local Docker/action ứng tuyển, vẫn xác minh server từng lần và token form một lần. Daemon riêng privileged chỉ được duyệt cho demo local; không dùng bộ này trên VPS.
+
+Các mục theo task bên dưới ghi lịch sử triển khai; trạng thái tổng hợp hiện tại và điều kiện production nằm trong các tài liệu trên. Với Docker, email dùng SMTP tới Mailpit thay cho mailer log của cách chạy local cũ.
+
 ## T42 — chạy bảo trì và xem dry-run
 
 Nhánh `codex/t42-nightly-maintenance` (PR draft, chưa merge main). Chạy `php artisan migrate` để thêm migration000026 rồi `php artisan config:clear`. Không migrate:fresh DB đang dùng. Xem thử bằng `php artisan maintenance:run`, `php artisan applications:purge-expired --limit=50` và `php artisan logs:purge-expired --limit=50`: mặc định chỉ thống kê, không xóa/gửi mail.

@@ -1,0 +1,36 @@
+name: Docker demo
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the isolated demo core
+        shell: pwsh
+        run: ./scripts/demo.ps1 start-core
+      - name: Wait for the web health endpoint
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8080/up >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Check HTTP flows, private binding and demo email
+        run: python3 scripts/demo-smoke.py
+      - name: Rehearse database and file restoration without replacing live data
+        shell: pwsh
+        run: ./scripts/demo.ps1 check-backup
+      - name: Show service status
+        if: always()
+        run: docker compose --env-file .env.docker -f compose.demo.yaml ps -a
+      - name: Stop the disposable CI demo
+        if: always()
+        run: docker compose --env-file .env.docker -f compose.demo.yaml down
