@@ -1,17 +1,23 @@
-# T47 — tổng quan nhà tuyển dụng, chờ chốt ba điểm
+# T47 — tổng quan nhà tuyển dụng
 
-Nhánh `codex/t47-employer-dashboard`, từ commit T46 `8c0722c`. Người dùng yêu cầu hoàn thiện website. T47 là task kế tiếp; không gộp T48 hoặc task bổ sung vào cùng PR. Tài liệu này là đề xuất, chưa thay quyết định của người dùng.
+Người dùng yêu cầu tiếp tục các task sau ba đề xuất. Triển khai theo phương án đã nêu: giữ nguyên phạm vi/quyền T37, đếm status=new, hiển thị chuỗi quyền liên tục và dùng lại luồng yêu cầu mở hiện có. Không mở thêm quyền xem draft/pending hoặc chi tiết hồ sơ. Nhánh codex/t47-employer-dashboard, [PR50](https://github.com/supernetec01/viz-ecom/pull/50), base T46.
 
-## Phần có thể kiểm tra độc lập
+## Phạm vi
 
-Gate `viewEmployerDashboard` dùng ApplicationPolicy::viewAny để kiểm DB fresh role employer/status active, rồi ApplicationRestriction::accountBlocked cho cờ vi phạm T43. Không mở quyền mới vào hồ sơ. Test403 cho guest/admin/staff, cached employer đổi vai trò/khóa, công ty bị khóa sau đăng nhập; test cho phép employer active không bị chặn. Route probe chỉ do test đăng ký, không có route dashboard production hoặc dữ liệu mẫu trong bước chuẩn bị.
+Chỉ employer active không bị chặn bởi ApplicationRestriction. Tin dùng đúng RequestApplicationAccess::jobs: published/paused/expired/closed, thuộc công ty đang liên kết, chưa xóa mềm, không tin gỡ/công ty khóa/xóa mềm. Admin/staff không xem tổng quan này, trang /app cũ của họ giữ nguyên. Employer mở /app được chuyển tới /app/tong-quan-tuyen-dung.
 
-`EmployerDashboardAuthorizationTest`:8passed/14assertions trên PostgreSQL testing. Pint/Larastan213files xanh. Đã viết test từ chối trước test cho phép, không chạy lại các chức năng không đổi tại local. Chưa coi đây là bộ kiểm tra hoàn tất T47; tiêu chí dashboard vẫn chưa triển khai/chưa đạt. Giả định phần độc lập chỉ dùng vai trò và cờ khóa đã có; đề xuất tiếp tục UI/aggregate khi nhận ba lựa chọn.
+## Hồ sơ mới
 
-## Ba điểm cần người dùng chốt
+Status=new, còn hạn lưu6tháng và không marker khóa/xóa mềm, chỉ thuộc tin hiện có trong phạm vi T37. Đếm qua ApplicationPolicy, chỉ COUNT/GROUP BY, không chọn tên/liên hệ/file. Không dùng thống kê archive T42. Mở dashboard không đổi trạng thái; hồ sơ30ngày trước nhưng còn new vẫn tính. Đây không phải số người chưa đọc hoặc số hồ sơ trong7ngày.
 
-1. **Phạm vi:** đề xuất dùng đúng RequestApplicationAccess::jobs T37: published/paused/expired/closed, chưa xóa mềm, đúng công ty đang liên kết, không tin gỡ/công ty khóa/xóa mềm. Không mở draft/pending cho employer. Chỉ employer active xem dashboard, admin/staff không dùng trang này.
-2. **Hồ sơ mới:** đề xuất status=new, trong hạn lưu và không khóa/xóa mềm, thuộc các tin hiện trên dashboard. Query/aggregate qua ApplicationPolicy; không đọc tên/liên hệ/file, không archive T42, không tự đổi status khi mở. Nếu muốn nghĩa theo 7ngày gần nhất cần chọn rõ.
-3. **Quyền/nút:** đề xuất khoảng nửa mở hiện có; số ngày làm tròn lên mỗi24giờ và hiển thị giờ VN. Tính nối tiếp không có khoảng hở của các grant hợp lệ, không dùng max của quyền tương lai có khoảng hở. Hiển thị ngày bắt đầu nếu chỉ có quyền tương lai. Nút mở dùng T37, có pending mở đơn đó; không tự tạo đơn khi xem GET, không gia hạn employer/T39 hoặc sửa thanh toán. Có quyền tương lai thì không tạo thêm đơn mới từ dashboard.
+## Quyền và nút
 
-Chưa triển khai aggregate, UI hoặc workflow phụ thuộc ba lựa chọn. Không thêm thư viện, sửa migration hoặc bật production. Chưa đánh dấu T47 hoàn tất. Xem [danh sách còn lại](hoan-thien-website.md).
+AccessGrant::eligible tách đúng điều kiện đơn paid/cùng scope trước đây của effective; effective vẫn thêm [starts,ends). Chỉ eligible grants chưa hết dùng cho hiển thị. GrantCoverage nối các đoạn chạm nhau/chồng nhau, dừng ở khoảng hở; không dùng max của toàn bộ quyền tương lai. Active có số ngày ceil(số giây còn/86400) và giờ hết hạn Việt Nam. Scheduled hiển thị bắt đầu/kết thúc, không có quyền đang hiệu lực. Không quyền/hết hạn/revoked/đơn không paid cùng nhãn chưa có quyền còn hiệu lực.
+
+Nút dùng POST T37, CSRF, không tạo đơn trên GET/refresh. Có pending thì mở đơn đó, không thêm đơn từ dashboard. Active/scheduled không hiện nút tạo đơn mới; không có employer self-renewal. Backend T37 vẫn kiểm lại điều kiện lúc POST theo quy tắc của chính T37, không đổi từ T47. Không sửa đơn/grant hay thanh toán.
+
+## Kỹ thuật và giới hạn
+
+Filament Page, paginate10, dữ liệu chỉ view data không public Livewire property. Gate mount/hydrate/service/render fresh; report không tin company_id/job_id trong query hay client. Không cache dashboard, noindex. No migration/dependency mới; CSS self-host Vite. Cập nhật khi tải/refresh/đổi trang, không tự đếm ngược hoặc lưu snapshot quyền. Các scope bị gỡ/xóa có thể làm tổng giảm; không phải báo cáo lịch sử T45.
+
+[Báo cáo](bao-cao-t47.md), [chạy local](van-hanh-t47.md), [việc còn lại](hoan-thien-website.md). T48 và các task bổ sung vẫn riêng, chưa bật production.

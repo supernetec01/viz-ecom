@@ -4,8 +4,8 @@ Rà soát ngày04/12/2026 từ thiết kế, báo cáo task và checklist hiện
 
 | Phần | Bằng chứng hiện có | Việc còn lại |
 | --- | --- | --- |
-| T47 tổng quan nhà tuyển dụng | Thiết kế mục12.10: số tin/hồ sơ mới/hạn quyền/nút mở. Đã chuẩn bị Gate và test403 riêng | Chốt3điểm trong de-xuat-t47.md, rồi UI/query/tests/CI trên nhánh riêng |
-| T48 rà soát và triển khai | Checklist mục12.12, trien-khai-thuc-te.md, pdf-inspector-t48.md, van-hanh-t46.md | Chốt hạ tầng/tên miền; rà soát bảo mật, cấu hình HTTPS/SMTP/Turnstile/queue/scheduler/rootless runner/AV; kiểm điện thoại thật/mạng chậm; diễn tập backup/restore, hướng dẫn phát hành và đối soát PR |
+| T47 tổng quan nhà tuyển dụng | Code/UI/query và test403 đã có trên PR50, scope T37/status new/chuỗi quyền liên tục | Review CI đúng commit cuối và kiểm trên môi trường demo; xem bao-cao-t47.md |
+| T48 rà soát và triển khai | Checklist mục12.12 và các hướng dẫn hiện có; người dùng chọn hoàn thiện demo Docker local trước, tự triển khai thật sau | Bộ Docker demo và diễn tập local; hạ tầng production/HTTPS/SMTP/Turnstile/rootless runner/AV/điện thoại thật vẫn cần kiểm trước phát hành |
 | T23 kiểm chứng tương thích PDF | Engine qpdf đã có, báo cáo vẫn ghi chưa hoàn tất | Thiếu mẫu Canva sạch không đính kèm và PDF xuất từ điện thoại có nguồn thật; kiểm đúng engine, không giả Producer hoặc nới denylist. Chốt production PDF riêng sau khi đạt |
 | T20 và T44 tích hợp công khai | Code SEO/OG/clipboard và tests đã có | Kiểm Zalo preview/Google URL thật khi có tên miền HTTPS; thao tác clipboard trên thiết bị thật |
 | T24B CV bắt buộc theo từng tin | T24 chốt CV tùy chọn toàn bộ, báo cáo/CODEMAP giữ task riêng | Cờ và tiêu chí task cần hoàn thiện riêng; không tự thêm trong T47 |

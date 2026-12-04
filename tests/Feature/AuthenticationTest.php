@@ -57,7 +57,8 @@ it('lets employers sign in without mandatory MFA and supports logout', function 
     $user = User::factory()->create();
     $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/app');
     $this->assertAuthenticatedAs($user);
-    $this->get('/app')->assertOk();
+    $this->get('/app')->assertRedirect('/app/tong-quan-tuyen-dung');
+    $this->get('/app/tong-quan-tuyen-dung')->assertOk();
     $this->post('/logout')->assertRedirect();
     $this->assertGuest();
 });
