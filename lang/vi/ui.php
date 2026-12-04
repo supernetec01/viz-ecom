@@ -37,6 +37,8 @@ return [
         'address_missing' => 'Chưa bổ sung địa chỉ làm việc đầy đủ',
         'complete_before_duplicate' => 'Bổ sung địa chỉ trong bản nháp trước khi nhân bản. Với tin đã đóng, hãy tạo tin mới và nhập đầy đủ địa chỉ.',
         'salary_min' => 'Lương tối thiểu', 'salary_max' => 'Lương tối đa', 'negotiable' => 'Lương thỏa thuận',
+        'cv_required' => 'Bắt buộc CV',
+        'cv_required_help' => 'Ứng viên phải đính kèm CV hợp lệ khi nộp hồ sơ cho tin này. Chỉ đổi trong bản nháp.',
         'experience_years' => 'Kinh nghiệm (năm)', 'vacancies' => 'Số lượng tuyển', 'employment_type' => 'Hình thức làm việc',
         'employment_types' => ['full_time' => 'Toàn thời gian', 'part_time' => 'Bán thời gian'],
         'description' => 'Mô tả công việc', 'requirements' => 'Yêu cầu', 'benefits' => 'Quyền lợi',

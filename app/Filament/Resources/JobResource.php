@@ -76,6 +76,7 @@ class JobResource extends Resource
             TextInput::make('salary_max')->label(__('ui.jobs.salary_max'))->integer()->minValue(0)->maxValue(PHP_INT_MAX)->suffix('VND')
                 ->rules(fn (Get $get): array => filled($get('salary_min')) ? ['gte:data.salary_min'] : []),
             Toggle::make('negotiable')->label(__('ui.jobs.negotiable'))->default(false),
+            Toggle::make('cv_required')->label(__('ui.jobs.cv_required'))->helperText(__('ui.jobs.cv_required_help'))->default(false),
             TextInput::make('experience_years')->label(__('ui.jobs.experience_years'))->required()->integer()->minValue(0)->maxValue(2147483647)->default(0),
             TextInput::make('vacancies')->label(__('ui.jobs.vacancies'))->required()->integer()->minValue(1)->maxValue(2147483647)->default(1),
             Select::make('employment_type')->label(__('ui.jobs.employment_type'))->required()->options(__('ui.jobs.employment_types'))->default('full_time'),
@@ -102,6 +103,7 @@ class JobResource extends Resource
             TextEntry::make('salary_min')->label(__('ui.jobs.salary_min'))->numeric(decimalPlaces: 0)->suffix(' VND')->placeholder('—'),
             TextEntry::make('salary_max')->label(__('ui.jobs.salary_max'))->numeric(decimalPlaces: 0)->suffix(' VND')->placeholder('—'),
             TextEntry::make('negotiable')->label(__('ui.jobs.negotiable'))->formatStateUsing(fn (bool $state): string => $state ? __('ui.jobs.yes') : __('ui.jobs.no')),
+            TextEntry::make('cv_required')->label(__('ui.jobs.cv_required'))->formatStateUsing(fn (bool $state): string => $state ? __('ui.jobs.yes') : __('ui.jobs.no')),
             TextEntry::make('experience_years')->label(__('ui.jobs.experience_years')),
             TextEntry::make('vacancies')->label(__('ui.jobs.vacancies')),
             TextEntry::make('employment_type')->label(__('ui.jobs.employment_type'))->formatStateUsing(fn ($state): string => __('ui.jobs.employment_types.'.$state->value)),
