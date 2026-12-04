@@ -49,8 +49,8 @@ switch ($Action) {
         Write-Host "Website: http://localhost:$webPort ; demo inbox: http://localhost:$mailPort"
         Write-Host 'Accounts: admin@viz-ecom.test ; staff@viz-ecom.test ; employer@viz-ecom.test'
         $passwordLine = Get-Content -LiteralPath $demoEnvPath | Where-Object { $_ -like 'DEMO_PASSWORD=*' }
-        if ($env:CI -ne 'true') { Write-Host ('Local demo password: ' + $passwordLine.Substring('DEMO_PASSWORD='.Length)) }
-        Write-Host 'Admin/staff must enroll Authenticator on first login. Secrets are in .env.docker (Git ignored).'
+        if ($env:CI -ne 'true') { Write-Host ('Initial demo password (changed accounts keep their own password): ' + $passwordLine.Substring('DEMO_PASSWORD='.Length)) }
+        Write-Host 'Admin/staff normally use Authenticator; the local demo admin password-only option is documented in docs/demo-docker.md. Secrets are in .env.docker (Git ignored).'
     }
     'stop' { & docker @composeArguments stop }
     'status' { & docker @composeArguments ps -a }
