@@ -27,6 +27,18 @@ Ba tài khoản mẫu là `admin@viz-ecom.test`, `staff@viz-ecom.test`, `employe
 
 Script chỉ tạo `.env.docker` nếu chưa có; không sửa `.env` đang dùng. File bí mật này được Git bỏ qua. Không gửi hoặc commit nó. Muốn đổi cổng, sửa `DEMO_PORT` hoặc `DEMO_MAIL_PORT` trong file này rồi chạy lại `start`. Không đổi khóa/mật khẩu database của volume đã có một cách tùy tiện.
 
+**Nếu clone lại trên cùng máy đã chạy demo:** project Docker vẫn tên `viz-ecom-demo`, nên các thư mục clone dùng chung volume cũ. Hãy sao chép **toàn bộ `.env.docker` từ thư mục demo trước đó** sang thư mục clone mới trước khi start; không chỉ chép mật khẩu database vì APP_KEY còn bảo vệ dữ liệu 2FA. Ví dụ từ thư mục gốc sang một bản clone lồng bên trong:
+
+```powershell
+Copy-Item -LiteralPath D:\AI\Viz-Ecom\.env.docker -Destination D:\AI\Viz-Ecom\viz-ecom\.env.docker
+cd D:\AI\Viz-Ecom\viz-ecom
+.\scripts\demo.ps1 start
+```
+
+Nếu file đích đã được sinh sai, sao lưu nó vào `.runtime` trước khi thay bằng bản gốc. Không xóa volume, không đổi mật khẩu PostgreSQL hoặc sinh APP_KEY mới để chữa lỗi này. Nếu không còn file gốc, dừng và khôi phục nó từ bản sao lưu; không đoán khóa. Máy mới chưa có volume demo sẽ tự sinh bộ cấu hình riêng như bình thường.
+
+Startup có chốt kiểm tra trước khi thay container: thiếu `.env.docker` nhưng đã có volume thì dừng, không sinh bí mật mới; cấu hình không khớp database đang chạy hoặc APP_KEY đã dùng cũng bị chặn. Chốt không thay cấu hình, mật khẩu hoặc dữ liệu. Chạy test riêng bằng `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-demo-preflight.ps1` hoặc `pwsh -File .\scripts\test-demo-preflight.ps1`.
+
 Database, file và trạng thái daemon ở các volume riêng của project `viz-ecom-demo`. PostgreSQL Windows ở cổng 55432 và dữ liệu local trước đây không bị thay thế. Không chạy `down -v`, `volume prune` hoặc `migrate:fresh` nếu muốn giữ dữ liệu demo.
 
 ## Kiểm tra chức năng
